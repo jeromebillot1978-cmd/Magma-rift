@@ -1,0 +1,48 @@
+{
+    "advertisement": {
+        "interstitial": {
+            "placementFallback": "reset",
+            "placements": [
+                {
+                    "id": "reset"
+                },
+                {
+                    "id": "welcome_back"
+                },
+                {
+                    "id": "floor_unlock"
+                },
+                {
+                    "id": "travel"
+                }
+            ]
+        },
+        "rewarded": {
+            "preloadOnStart": "boost",
+            "placementFallback": "boost",
+            "placements": [
+                {
+                    "id": "boost"
+                },
+                {
+                    "id": "rush"
+                },
+                {
+                    "id": "cabin_xl"
+                },
+                {
+                    "id": "big_carts"
+                },
+                {
+                    "id": "coffee"
+                },
+                {
+                    "id": "upgrade"
+                },
+                {
+                    "id": "offline_x2"
+                }
+            ]
+        }
+    }
+}
