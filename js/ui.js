@@ -439,9 +439,9 @@ const UI = (() => {
     const t = T('dcat.' + k);
     toast(`<b style="color:#ff5a3a">${t[0]}</b> ${F(t[1], { t: x && typeof x === 'string' ? toolName(x) : '' })}${k === 'explosion' && x ? ' ' + Object.entries(x).filter(([, v]) => v >= 1).map(([r, v]) => `${ic(r, 'ic')}-${fmt(v)}`).join(' ') : ''}`, 'bad');
   }
-  function majorEruption() {
-    const el = $('major'); el.querySelector('b').textContent = T('majorT'); el.querySelector('span').textContent = T('majorTxt');
-    el.classList.remove('hidden'); setTimeout(() => el.classList.add('hidden'), 2600);
+  function majorEruption(death) {
+    const el = $('major'); el.querySelector('b').textContent = T('majorT'); el.querySelector('span').textContent = death ? T('deathCause.drops') : T('majorTxt');
+    el.classList.remove('hidden'); setTimeout(() => el.classList.add('hidden'), death ? 1400 : 2600);
   }
   function master(got) { modal({ title: T('masterT'), rc: '#ffd23a', html: `<div class="rays"><svg style="width:110px;height:110px"><use href="#i-chest"/></svg></div><p>${T('masterTxt')}</p>${lootHtml(got)}`, buttons: [{ t: T('claim'), cls: 'gold' }] }); }
   function death(why) {

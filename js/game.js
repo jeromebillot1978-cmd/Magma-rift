@@ -436,7 +436,7 @@ const G = (() => {
     S.danger = D.DROP.majorReset; S.cnt.catas++;
     for (const o of objs) if (o.type === 'drop') o.dead = true;
     FX.majorEruption(); Snd.play('hit', 1, 0.45); Snd.play('penalty', 0.9, 0.6); buzz([200, 80, 200, 80, 300]);
-    UI.majorEruption();
+    UI.majorEruption(death);
     if (death) { S.danger = 100; setTimeout(() => R.die('drops'), 1400); return; }   // trop de magma au sol : il faut ressusciter
     const b = D.BOSSES.find(x => !x.world && x.zone === S.zone);
     if (b) setTimeout(() => { if (!R.dead) bossStart(b.id, true); }, 2600);
