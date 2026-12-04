@@ -377,12 +377,72 @@ const FX = (() => {
   }
   function mix(a, b) { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(v * 0.55 + B[i] * 0.45).toString(16).padStart(2, '0')).join(''); }
 
+  // couleurs « feu » rendues en braises lumineuses rondes
+  const FIRE = { '#ff5a1a': '255,90,26', '#ffc23a': '255,194,58', '#ff3d00': '255,61,0', '#ffd23a': '255,210,58', '#ff7a1a': '255,122,26', '#ffb347': '255,179,71', '#ff8a2a': '255,138,42', '#fff3b0': '255,243,176' };
+
+  /* ---------- Boules de feu (éruptions) ---------- */
+  const balls = [], rings = [];
+  function fireball(big) {
+    const x0 = W / 2 + rnd(-W * 0.03, W * 0.03), y0 = H * 0.3;
+    const sz = Math.min(1.3, Math.max(0.7, Math.min(W, H) / 600));
+    balls.push({ x: x0, y: y0, vx: rnd(-1, 1) * W * 0.24, vy: -H * rnd(0.75, 1.05), g: H * 1.15, r: ((big ? 22 : 14) + Math.random() * (big ? 14 : 8)) * sz, trail: [], rot: 0, t: 0, fl: Math.random() * 6 });
+  }
+  function drawBalls(dt) {
+    const gy = H * 0.86;
+    for (const b of balls) {
+      b.t += dt; b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.rot += dt * 6;
+      b.trail.unshift(b.x, b.y); if (b.trail.length > 36) b.trail.length = 36;
+      // traînée de feu (additive) + fumée
+      g.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < b.trail.length; i += 2) {
+        const k = 1 - i / b.trail.length, r = b.r * (0.4 + k * 1.6);
+        g.globalAlpha = k * 0.85; g.drawImage(glowSprite(k > 0.7 ? '255,220,120' : k > 0.35 ? '255,120,20' : '200,40,0', 48), b.trail[i] - r, b.trail[i + 1] - r, r * 2, r * 2);
+      }
+      g.globalAlpha = 1;
+      const hr = b.r * (5 + Math.sin(b.t * 30 + b.fl)); g.drawImage(glowSprite('255,150,40', 90), b.x - hr, b.y - hr, hr * 2, hr * 2);
+      // langues de flammes autour du noyau
+      for (let i = 0; i < 7; i++) { const a = Math.atan2(-b.vy, -b.vx) + (i - 3) * 0.32, len = b.r * (1.6 + Math.sin(b.t * 25 + i * 1.7 + b.fl) * 0.5); const fx2 = b.x + Math.cos(a) * len, fy2 = b.y + Math.sin(a) * len, fr = b.r * 0.9; g.globalAlpha = 0.7; g.drawImage(glowSprite(i % 2 ? '255,200,60' : '255,90,10', 40), fx2 - fr, fy2 - fr, fr * 2, fr * 2); }
+      g.globalAlpha = 1;
+      g.globalCompositeOperation = 'source-over';
+      if (Math.random() < 0.5) part(b.x + rnd(-b.r, b.r) * 0.5, b.y, rnd(-20, 20), rnd(-30, 10), 1.6, b.r * 0.9, 'rgba(60,40,36,.35)', -20);
+      if (Math.random() < 0.8) part(b.x, b.y, rnd(-60, 60) - b.vx * 0.1, rnd(-60, 60) - b.vy * 0.1, 0.5, 2 + Math.random() * 3, Math.random() < 0.5 ? '#ffc23a' : '#ff5a1a', 200);
+      // noyau en fusion : roche sombre craquelée + cœur incandescent
+      g.save(); g.translate(b.x, b.y); g.rotate(b.rot);
+      const cg = g.createRadialGradient(-b.r * 0.25, -b.r * 0.25, 1, 0, 0, b.r);
+      cg.addColorStop(0, '#ffffff'); cg.addColorStop(0.25, '#fff0a0'); cg.addColorStop(0.55, '#ff9a1a'); cg.addColorStop(0.85, '#d23a00'); cg.addColorStop(1, '#5a1000');
+      g.fillStyle = cg; g.beginPath(); for (let i = 0; i <= 24; i++) { const a = i / 24 * 6.283, rr = b.r * (0.92 + 0.08 * Math.sin(a * 5 + b.t * 20 + b.fl)); g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } g.closePath(); g.fill();
+      g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.6 + 0.4 * Math.sin(b.t * 40 + b.fl); g.drawImage(glowSprite('255,250,220', 32), -b.r * 0.7, -b.r * 0.7, b.r * 1.4, b.r * 1.4); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+      g.restore();
+      if (b.y >= gy && b.vy > 0) { b.dead = true; explode(b.x, gy, b.r); }
+    }
+    for (let i = balls.length - 1; i >= 0; i--) if (balls[i].dead || balls[i].y > H + 80) balls.splice(i, 1);
+    // ondes de choc
+    for (const r of rings) {
+      r.t += dt; const k = r.t / 0.6; if (k >= 1) { r.dead = true; continue; }
+      g.globalCompositeOperation = 'lighter'; g.strokeStyle = `rgba(255,${180 - k * 120 | 0},60,${(1 - k) * 0.9})`; g.lineWidth = 6 * (1 - k) + 1;
+      g.beginPath(); g.ellipse(r.x, r.y, r.R * k, r.R * k * 0.32, 0, 0, 7); g.stroke();
+      const fr = r.R * 0.9 * (1 - k * 0.5); g.globalAlpha = (1 - k) * 0.8; g.drawImage(glowSprite('255,120,20', 80), r.x - fr, r.y - fr, fr * 2, fr * 2); g.globalAlpha = 1;
+      g.globalCompositeOperation = 'source-over';
+    }
+    for (let i = rings.length - 1; i >= 0; i--) if (rings[i].dead) rings.splice(i, 1);
+  }
+  function explode(x, y, r) {
+    rings.push({ x, y, R: r * 9, t: 0 });
+    for (let i = 0; i < 26; i++) { const a = -Math.PI * Math.random(), v = 150 + Math.random() * 380; part(x, y, Math.cos(a) * v, Math.sin(a) * v, 0.7 + Math.random() * 0.5, 3 + Math.random() * 4, ['#fff3b0', '#ffc23a', '#ff7a1a', '#ff3d00'][i % 4], 600); }
+    for (let i = 0; i < 8; i++) { const a = -Math.PI * Math.random(), v = 120 + Math.random() * 260; part(x, y, Math.cos(a) * v, Math.sin(a) * v, 1.1, 4 + Math.random() * 4, '#2a1410', 900); }
+    for (let i = 0; i < 5; i++) part(x + rnd(-20, 20), y - 5, rnd(-30, 30), rnd(-70, -30), 2.2, 16 + Math.random() * 14, 'rgba(50,35,32,.3)', -15);
+    scorch.push({ x, y, t: 6 }); shakeA = Math.max(shakeA, 4 + r * 0.25);
+    if (Math.random() < 0.5) Snd.play('smash', 0.18, 0.55 + Math.random() * 0.2);
+  }
+
   /* ---------- Particules + textes ---------- */
   function particles(dt) {
     for (const p of P) {
       if (!p.on) continue; p.l -= dt; if (p.l <= 0) { p.on = false; continue; }
       p.vy += p.gr * dt; p.x += p.vx * dt; p.y += p.vy * dt;
-      g.globalAlpha = Math.min(1, p.l / p.m * 1.5); g.fillStyle = p.c; g.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s);
+      const a = Math.min(1, p.l / p.m * 1.5);
+      if (p.c.charCodeAt(0) === 35 && FIRE[p.c]) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = a; const r = p.s * 2.2; g.drawImage(glowSprite(FIRE[p.c], 24), p.x - r, p.y - r, r * 2, r * 2); g.globalCompositeOperation = 'source-over'; }
+      else { g.globalAlpha = a; g.fillStyle = p.c; if (p.s > 6) { g.beginPath(); g.arc(p.x, p.y, p.s / 2 * (1.6 - a * 0.6), 0, 7); g.fill(); } else g.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s); }
     }
     g.globalAlpha = 1;
     g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -402,7 +462,8 @@ const FX = (() => {
     if (et) evType = et;
     if (evFxA > 0 && evType === 'eruption') {
       g.fillStyle = `rgba(255,40,0,${0.12 * evFxA + 0.05 * Math.sin(tt * 8) * evFxA})`; g.fillRect(0, 0, W, H);
-      if (Math.random() < 0.5) { const x = C.x + rnd(-W * 0.1, W * 0.1); part(x, H * 0.32, rnd(-260, 260), rnd(-520, -300), 2, 5 + Math.random() * 5, Math.random() < 0.5 ? '#ff5a1a' : '#ffc23a', 420); }
+      if (Math.random() < dt * 3 * evFxA) fireball(Math.random() < 0.3);
+      if (Math.random() < 0.6) part(W / 2 + rnd(-30, 30), H * 0.3, rnd(-90, 90), rnd(-260, -140), 1.2, 4 + Math.random() * 4, Math.random() < 0.5 ? '#ff5a1a' : '#ffc23a', 220);
     }
     if (evFxA > 0 && evType === 'ash') {
       g.fillStyle = `rgba(40,40,50,${0.3 * evFxA})`; g.fillRect(0, 0, W, H);
@@ -423,7 +484,8 @@ const FX = (() => {
     if (majorA > 0) {
       majorA = Math.max(0, majorA - dt * 0.35);
       g.fillStyle = `rgba(255,${60 + 100 * (1 - majorA) | 0},0,${majorA * 0.55})`; g.fillRect(0, 0, W, H);
-      for (let i = 0; i < 10; i++) part(W / 2 + rnd(-40, 40), H * 0.3, rnd(-420, 420), rnd(-900, -500), 2.4, 6 + Math.random() * 8, Math.random() < 0.5 ? '#ff3d00' : '#ffd23a', 600);
+      if (Math.random() < dt * 9 * majorA) fireball(true);
+      for (let i = 0; i < 3; i++) part(W / 2 + rnd(-40, 40), H * 0.3, rnd(-300, 300), rnd(-700, -400), 1.6, 5 + Math.random() * 5, Math.random() < 0.5 ? '#ff3d00' : '#ffd23a', 600);
       if (majorA > 0.5) shakeA = Math.max(shakeA, 16);
     }
     // zone de fusion : vignette rouge pulsante
@@ -457,7 +519,7 @@ const FX = (() => {
     g.globalAlpha = 0.5; g.drawImage(vs, W / 2 - vr, H * 0.3 - vr, vr * 2, vr * 2); g.globalAlpha = 1;
     if (Math.random() < 0.3) part(W / 2 + rnd(-30, 30), H * 0.3, rnd(-15, 15), rnd(-40, -20), 4, 10 + Math.random() * 14, 'rgba(70,55,55,.18)', -4);
     if (Math.random() < 0.35) part(rnd(0, W), H * 0.88, rnd(-10, 10), rnd(-60, -25), 3, 2, `rgba(${z.glow},.8)`, -5);
-    orbit(); if (bossA <= 0.5) core(dt); else squash = 0; drawBoss(); monsters(); objects(); particles(dt); overlays(dt);
+    orbit(); if (bossA <= 0.5) core(dt); else squash = 0; drawBoss(); monsters(); objects(); drawBalls(dt); particles(dt); overlays(dt);
     g.restore();
   }
 
@@ -479,7 +541,7 @@ const FX = (() => {
     dropImpact(x, y) { burst(x, y, 34, '#ff5a1a', 360); burst(x, y, 12, '#ffd23a', 200); shakeA = Math.max(shakeA, 9); flashA = Math.max(flashA, 0.45); flashC = '#ff1a1a'; scorch.push({ x, y: H * 0.86, t: 5 }); },
     droneCatch(x, y) { beams.push({ x0: x + rnd(-80, 80), y0: H * 0.93, x, y, t: 0.5 }); burst(x, y, 10, '#3ff0ff', 160); },
     fire() { flashA = 0.8; flashC = '#ff7a1a'; shakeA = 8; },
-    majorEruption() { majorA = 1; flashA = 1; flashC = '#ffffff'; shakeA = 34; burst(W / 2, H * 0.3, 200, '#ff3d00', 900); burst(C.x, C.y, 120, '#ffd23a', 700); },
+    majorEruption() { for (let i = 0; i < 12; i++) fireball(true); majorA = 1; flashA = 1; flashC = '#ffffff'; shakeA = 34; burst(W / 2, H * 0.3, 200, '#ff3d00', 900); burst(C.x, C.y, 120, '#ffd23a', 700); },
     hurt(k) { hurtA = Math.min(1, hurtA + 0.35 + k * 2); shakeA = Math.max(shakeA, 4 + k * 30); },
     death() { shakeA = 30; flashA = 1; flashC = '#ff0000'; burst(C.x, C.y, 140, '#ff2a00', 650); },
     levelUp() { lvlA = 1; flashA = 0.7; flashC = '#ffd23a'; burst(C.x, C.y, 90, '#ffd23a', 520); float(F(T('levelUp'), { n: S.pl.lv }), C.x, C.y - C.r * 1.4, '#ffd23a', 30); },
@@ -491,7 +553,7 @@ const FX = (() => {
     flash(c) { flashA = 1; flashC = c || '#fff'; },
     vent() { ventA = 1.2; },
     catastrophe() { catasA = 1; shakeA = 26; burst(C.x, C.y, 120, '#ff5a1a', 700); burst(C.x, C.y, 60, '#ffc23a', 500); },
-    eventStart(k) { flashA = 1; flashC = D.EVENTS[k].col; shakeA = k === 'eruption' ? 14 : 5; if (k === 'eruption') burst(W / 2, H * 0.3, 90, '#ff5a1a', 600); },
+    eventStart(k) { flashA = 1; flashC = D.EVENTS[k].col; shakeA = k === 'eruption' ? 14 : 5; if (k === 'eruption') { burst(W / 2, H * 0.3, 90, '#ff5a1a', 600); for (let i = 0; i < 6; i++) fireball(i < 2); } },
     catchFx(x, y, type) { burst(x, y, 80, type === 'dragon' ? '#ff5ad2' : '#ffc23a', 520); flashA = 0.8; flashC = '#fff'; shakeA = 10; },
     bossIn(b) { bossFx = b; flashA = 1; flashC = '#ff2020'; shakeA = 18; },
     bossOut(win) { if (win) { burst(C.x, C.y - C.r * 0.4, 160, bossFx ? bossFx.col : '#ffc23a', 700); flashA = 1; flashC = '#ffc23a'; shakeA = 22; } },
