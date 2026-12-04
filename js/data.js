@@ -182,3 +182,21 @@ D.MON_ATK_EVERY = 1.6; D.MON_SPAWN = [14, 26];
 D.DEX = [...D.ZONES.flatMap((z, zi) => D.MONSTERS.map(m => ({ key: m.id + '@' + zi, m: m.id, z: zi }))), ...D.BOSSES.map(b => ({ key: b.id, boss: b.id }))];
 D.DEX_ATK = 0.01;
 D.DEATH_LOSS = 0.1;
+
+/* =========================================================
+   PÉNALITÉ DE CHUTE DE MAGMA
+   ========================================================= */
+D.DROP = {
+  every: z => Math.max(1.8, 6 - 0.45 * z),          // secondes entre deux gouttes (z = niveau de difficulté)
+  grav: z => 0.55 + 0.05 * z,                         // gravité (écran / s²)
+  ground: 0.84, value: 4, dangerPerLoss: 1, dangerDecay: 0.04,
+  malus: [[90, 0.5], [75, 0.25], [50, 0.15], [25, 0.05]],   // seuil de danger → perte de production
+  catasFrom: 50, catasChance: 0.18, explosionLoss: 0.05, fireMult: 0.7, fireDur: 30, collapseDur: 45,
+  majorLoss: 0.1, majorReset: 40, perfectTime: 300, masterDur: 120, masterMult: 1.5, autoCap: 0.85,
+};
+D.GUARD = [
+  { id: 'coll', base: 250, gr: 1.65, max: 10, v: 0.05, icon: 'chest' },    // collecteurs : +5 % de récupération auto
+  { id: 'pump', base: 600, gr: 1.7, max: 10, v: 0.06, icon: 'pump' },      // pompes : gouttes 6 % plus lentes
+  { id: 'drone', base: 4000, gr: 1.9, max: 8, v: 0.06, icon: 'vent' },     // drones récupérateurs : +6 %
+];
+D.SALA_CATCH = 0.04;                                   // salamandres collectrices : +4 % par niveau

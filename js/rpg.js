@@ -38,12 +38,12 @@ const R = (() => {
       tier: t,
     };
   }
-  function spawn() {
+  function spawn(fromCrack) {
     const z = S.zone, pool = D.MONSTERS.filter(m => z >= m.minZ), L = G.tal('luck');
     const w = pool.map(m => m.w * (m.rar ? 1 + 0.08 * L : 1)), tot = w.reduce((a, b) => a + b);
     let r = Math.random() * tot, def = pool[0]; for (let i = 0; i < pool.length; i++) { r -= w[i]; if (r <= 0) { def = pool[i]; break; } }
     const st = stats(def, z), dir = Math.random() < 0.5 ? 1 : -1;
-    const m = { def, z, key: def.id + '@' + z, hp: st.hp, max: st.hp, dmg: st.dmg, xp: st.xp, loot: st.loot, tier: st.tier, x: dir > 0 ? -0.08 : 1.08, dir, t: 0, atkT: 0.8, hitT: 0, fight: false };
+    const m = { crack: !!fromCrack, def, z, key: def.id + '@' + z, hp: st.hp, max: st.hp, dmg: st.dmg, xp: st.xp, loot: st.loot, tier: st.tier, x: fromCrack ? 0.5 - dir * rnd(0.3, 0.42) : dir > 0 ? -0.08 : 1.08, dir, t: 0, atkT: 0.8, hitT: 0, fight: false };
     mons.push(m);
     const e = S.dex[m.key] || (S.dex[m.key] = { k: 0, seen: now(), best: 0 });
     if (!e.k && !e.n) { e.n = 1; UI.toast(F(T('dexNew'), { m: monName(m) }), 'gold'); }
@@ -128,5 +128,5 @@ const R = (() => {
   }
   function clear() { mons.length = 0; }
 
-  return { mons, monXY, monName, stats, tier, atk, maxHp, xpNext, levelMult, gainXp, hit, damage, respawn, shield, tick, clear, dexN, get dead() { return dead; }, get cause() { return cause; }, get invul() { return invulT; } };
+  return { spawn, mons, monXY, monName, stats, tier, atk, maxHp, xpNext, levelMult, gainXp, hit, damage, respawn, shield, tick, clear, dexN, get dead() { return dead; }, get cause() { return cause; }, get invul() { return invulT; } };
 })();

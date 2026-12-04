@@ -84,6 +84,7 @@ const UI = (() => {
       case 'buyx': buyN = +id; break;
       case 'tool': if (G.buyTool(id, buyN)) { const c = b.closest('.card'); if (c) { c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); } } break;
       case 'speed': G.speedAd(); break;
+      case 'guard': G.buyGuard(id); break;
       case 'egg': G.hatch(true); break;
       case 'eggad': G.eggAd(); break;
       case 'cup': G.creaUp(id); break;
@@ -127,6 +128,15 @@ const UI = (() => {
         <div class="ds">${l ? `<i>${fmt(mpsT)}${T('perSec')}</i> · ` : ''}${eff}</div>
         <div class="ms">${nx ? F(T('nextMs'), { n: nx }) : T('allMs')}${nx ? `<div class="bar"><i style="width:${((l - prevM) / (nx - prevM) * 100).toFixed(0)}%"></i></div>` : ''}</div></div>
         <div class="cost"><button class="btn" data-act="tool" data-id="${t.id}" ${can ? '' : 'disabled'}>${buyN === 1 ? T('buy') : 'x' + n}</button><div class="price">${ic('magma', 'ic')}${fmt(c)}</div></div></div>`;
+    });
+    return h;
+  }
+  function paneGuard() {
+    let h = `<h3>${ic('vent')}${T('guardT')}<span class="sub">${(G.autoCatch() * 100).toFixed(0)} %</span></h3><p class="note">${F(T('guardTxt'), { p: (G.autoCatch() * 100).toFixed(0) })}${S.crea.sala ? ' · ' + F(T('salaCatch'), { p: (S.crea.sala.l * D.SALA_CATCH * 100).toFixed(0) }) : ''}</p>`;
+    D.GUARD.forEach(gd => {
+      const l = G.guardL(gd.id), max = l >= gd.max, c = G.guardCost(gd), can = !max && S.magma >= c;
+      h += `<div class="card guard${can ? ' can' : ''}"><div class="art">${ic(gd.icon)}</div><div><b class="nm">${T('guard.' + gd.id)[0]}</b><span class="lv">${F(T('lv'), { n: l })}/${gd.max}</span><div class="ds">${T('guard.' + gd.id)[1]}</div></div>
+        <div class="cost">${max ? `<span class="trophy">${T('max')}</span>` : `<button class="btn" data-act="guard" data-id="${gd.id}" ${can ? '' : 'disabled'}>${T('buy')}</button><div class="price">${ic('magma', 'ic')}${fmt(c)}</div>`}</div></div>`;
     });
     return h;
   }
@@ -235,7 +245,7 @@ const UI = (() => {
       h += `<div class="ach${on ? ' on' : ''}" title="${on || !a.hid ? nm + ' — ' + ds : T('hidden')}">${ic(on ? 'trophy' : a.hid ? 'lock' : 'star')}</div>`;
     });
     h += `</div><h3>${ic('scroll')}${T('statsT')}</h3><div class="glass stats">` +
-      [['level', S.pl.lv], ['kills', S.cnt.kills], ['deaths', S.cnt.deaths], ['clicks', S.cnt.clicks], ['earnAll', S.cnt.earnAll], ['crits', S.cnt.crits], ['eggs', S.cnt.eggs], ['bosses', S.cnt.bosses], ['events', S.cnt.events], ['prestiges', S.prestiges], ['bestCombo', S.cnt.bestCombo]]
+      [['level', S.pl.lv], ['kills', S.cnt.kills], ['deaths', S.cnt.deaths], ['dropsOk', S.cnt.dropsOk], ['dropsLost', S.cnt.dropsLost], ['clicks', S.cnt.clicks], ['earnAll', S.cnt.earnAll], ['crits', S.cnt.crits], ['eggs', S.cnt.eggs], ['bosses', S.cnt.bosses], ['events', S.cnt.events], ['prestiges', S.prestiges], ['bestCombo', S.cnt.bestCombo]]
         .map(([k, v]) => `<span>${T('st.' + k)}</span><b>${fmt(v)}</b>`).join('') + `<span>${T('st.play')}</span><b>${fmtTime(S.cnt.play)}</b></div>`;
     return h;
   }
@@ -262,7 +272,7 @@ const UI = (() => {
     }).join('') + `</div>`;
     return h;
   }
-  const PANES = { dex: paneDex, tools: paneTools, crea: paneCrea, map: paneMap, soul: paneSoul, quests: paneQuests, ach: paneAch };
+  const PANES = { dex: paneDex, tools: () => paneTools() + paneGuard(), crea: paneCrea, map: paneMap, soul: paneSoul, quests: paneQuests, ach: paneAch };
   function renderPane() { setHtml(tab, PANES[tab]()); }
 
   /* ---------- HUD (10 fois par seconde) ---------- */
@@ -297,9 +307,13 @@ const UI = (() => {
     const bf = []; if (S.inst >= 70) bf.push(`<div class="chip r">${T('instHot')}</div>`);
     if (S.speedUntil > now()) bf.push(`<div class="chip c">${ic('bolt', 'ic')}${F(T('speedOn'), { t: fmtTime((S.speedUntil - now()) / 1000) })}</div>`);
     if (G.ev && (G.ev.type === 'eruption' || G.ev.type === 'ash')) bf.push(`<div class="chip r">${T('ev.' + G.ev.type)[1]} · ${Math.ceil(G.ev.t)}s</div>`);
+    if (S.masterUntil > now()) bf.push(`<div class="chip g">${ic('star', 'ic')}${F(T('masterChip'), { t: fmtTime((S.masterUntil - now()) / 1000) })}</div>`);
+    if (S.fireUntil > now()) bf.push(`<div class="chip r">${F(T('fireChip'), { t: fmtTime((S.fireUntil - now()) / 1000) })}</div>`);
+    D.TOOLS.forEach(t => { if (G.toolOff(t.id)) bf.push(`<div class="chip r">${F(T('offChip'), { t: toolName(t.id), s: fmtTime((S.off[t.id] - now()) / 1000) })}</div>`); });
     if (G.rank() >= 1) bf.push(`<div class="chip p">${ic('souls', 'ic')}${T('ranks')[G.rank() - 1][0]}</div>`);
     const bh = bf.join(''); if ($('buffs').innerHTML !== bh) $('buffs').innerHTML = bh;
     $('tapHint').textContent = S.cnt.clicks < 8 ? T('tapHint') : G.boss ? T('bossTap') : '';
+    if (!dropHintDone && G.objs.some(o => o.type === 'drop')) { dropHintDone = true; if (S.cnt.dropsOk + S.cnt.dropsLost < 3) toast(T('dropHint'), 'gold'); }
     // coffre + quotidien
     const cr = G.chestReady(), ch = $('btnChest'); ch.classList.toggle('ready', cr); $('chestTxt').textContent = cr ? T('chestReady') : fmtTime((S.chestAt - now()) / 1000);
     $('btnDaily').classList.toggle('ready', G.dailyReady()); $('dailyDot').classList.toggle('hidden', !G.dailyReady());
@@ -310,6 +324,10 @@ const UI = (() => {
     $('dot_crea').classList.toggle('hidden', !(S.crystals >= D.EGG_COST || S.eggAdAt <= now()));
     $('dot_map').classList.toggle('hidden', !(S.zonesOpen < 8 && S.magma >= D.ZONES[S.zonesOpen].cost));
     $('dot_soul').classList.toggle('hidden', !(G.soulsGain() >= 1 || D.TALENTS.some(t => G.tal(t.id) < t.max && S.souls >= D.talentCost(G.tal(t.id)))));
+    // stabilité du volcan
+    const dg = $('danger'), mal = G.dangerMalus();
+    dg.querySelector('b').textContent = T('stab'); dg.querySelector('span').textContent = Math.floor(S.danger) + ' %' + (mal ? ' · -' + Math.round(mal * 100) + ' %' : '');
+    dg.querySelector('.dbar i').style.width = S.danger + '%'; dg.classList.toggle('hot', S.danger >= 75);
     // joueur : niveau, vie, expérience
     const mh = R.maxHp(), hpk = Math.max(0, S.pl.hp / mh), xn = R.xpNext();
     $('pLv').textContent = S.pl.lv;
@@ -408,6 +426,16 @@ const UI = (() => {
     });
   }
 
+  let dropHintDone = false;
+  function dropCatas(k, x) {
+    const t = T('dcat.' + k);
+    toast(`<b style="color:#ff5a3a">${t[0]}</b> ${F(t[1], { t: x && typeof x === 'string' ? toolName(x) : '' })}${k === 'explosion' && x ? ' ' + Object.entries(x).filter(([, v]) => v >= 1).map(([r, v]) => `${ic(r, 'ic')}-${fmt(v)}`).join(' ') : ''}`, 'bad');
+  }
+  function majorEruption() {
+    const el = $('major'); el.querySelector('b').textContent = T('majorT'); el.querySelector('span').textContent = T('majorTxt');
+    el.classList.remove('hidden'); setTimeout(() => el.classList.add('hidden'), 2600);
+  }
+  function master(got) { modal({ title: T('masterT'), rc: '#ffd23a', html: `<div class="rays"><svg style="width:110px;height:110px"><use href="#i-chest"/></svg></div><p>${T('masterTxt')}</p>${lootHtml(got)}`, buttons: [{ t: T('claim'), cls: 'gold' }] }); }
   function death(why) {
     const [k, mid] = why.split(':');
     $('dTitle').textContent = T('death');
@@ -422,7 +450,7 @@ const UI = (() => {
     const pl = $('player'); pl.classList.remove('lvup'); void pl.offsetWidth; pl.classList.add('lvup');
   }
   function dirty() { dirtyF = true; Object.keys(last).forEach(k => { last[k] = ''; }); achHtmlKey = ''; }
-  return { death, closeDeath, levelUp, build, update, toast, rewardFx, rewardTxt, modal, closeModal, eventBanner, catastrophe, closeCatas, bossStart, bossEnd, loot, hatch, forged, chest, offline, achToast, dirty, setTab, get tab() { return tab; } };
+  return { dropCatas, majorEruption, master, death, closeDeath, levelUp, build, update, toast, rewardFx, rewardTxt, modal, closeModal, eventBanner, catastrophe, closeCatas, bossStart, bossEnd, loot, hatch, forged, chest, offline, achToast, dirty, setTab, get tab() { return tab; } };
 })();
 /* Raccourci utilisé par la couche Playgama */
 const toast = (m, k) => UI.toast(m, k);

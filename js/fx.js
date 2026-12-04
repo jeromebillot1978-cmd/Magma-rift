@@ -7,7 +7,7 @@
 const FX = (() => {
   let cv, g, W = 0, H = 0, DPR = 1, tt = 0;
   let bg = null, bgKey = '';
-  let hurtA = 0, deathA = 0, lvlA = 0; const bombs = [];
+  let hurtA = 0, deathA = 0, lvlA = 0, majorA = 0; const bombs = [], scorch = [], beams = [];
   let shakeA = 0, flashA = 0, flashC = '#fff', squash = 0, ventA = 0, catasA = 0, evFxA = 0, evType = null, bossFx = null, bossA = 0, coreGlow = 0;
   const C = { x: 0, y: 0, r: 60 };
   // veines de lave du cœur (coordonnées en rayons, calculées une fois)
@@ -114,6 +114,11 @@ const FX = (() => {
     return (sprites[k] = c);
   }
 
+  // fissures du décor (précalculées, coordonnées 0..1)
+  const CR = (() => { const out = []; let s = 11; const Rn = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 26; i++) { let x = Rn(), y = 0.86 + Rn() * 0.12; const c = [x, y]; const up = 3 + (Rn() * 5 | 0); for (let k = 0; k < up; k++) { x += (Rn() - 0.5) * 0.06; y -= 0.03 + Rn() * 0.05; c.push(x, y); } out.push(c); }
+    return out; })();
+
   /* ---------- Créatures et monstres (dessin procédural) ---------- */
   function crea(x, sh, px, py, s, t, col, hit, cheap) {
     x.save(); x.translate(px, py); x.scale(s / 40, s / 40);
@@ -209,8 +214,9 @@ const FX = (() => {
     D.TOOLS.forEach((t, i) => {
       const l = G.lvl(t.id); if (!l) return;
       const x = C.x + slots[i] * Math.min(W, 900), s = Math.min(1.25, 0.75 + G.msCount(l) * 0.06) * Math.min(1, W / 520 + 0.35);
-      g.save(); g.translate(x, gy); g.scale(s, s);
-      const sp = 1 + Math.min(4, l / 25);
+      const off = G.toolOff(t.id);
+      g.save(); g.translate(x, gy); g.scale(s, s); if (off) g.globalAlpha = 0.35;
+      const sp = off ? 0 : 1 + Math.min(4, l / 25);
       if (t.icon === 'pick') {
         g.fillStyle = '#3a2620'; g.beginPath(); g.moveTo(-18, 0); g.lineTo(-10, -14); g.lineTo(10, -16); g.lineTo(18, 0); g.fill();
         g.save(); g.translate(4, -22); g.rotate(-0.6 + Math.max(0, Math.sin(tt * 5 * sp)) * 0.9);
@@ -231,6 +237,7 @@ const FX = (() => {
         for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) g.fillRect(-18 + c * 9, -34 + r * 10, 5, 5); g.globalAlpha = 1;
         if (Math.random() < 0.2) part(x + 13 * s, gy - 66 * s, rnd(-10, 10), rnd(-50, -30), 2.2, 6, 'rgba(120,110,110,.25)', -10);
       }
+      g.globalAlpha = 1; if (off) { g.strokeStyle = '#ff3355'; g.lineWidth = 4; g.beginPath(); g.moveTo(-16, -40); g.lineTo(16, -6); g.moveTo(16, -40); g.lineTo(-16, -6); g.stroke(); }
       g.restore();
       // niveau
       g.font = '700 11px Orbitron, sans-serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(255,230,200,.75)'; g.fillText(l, x, gy + 16);
@@ -296,6 +303,16 @@ const FX = (() => {
     for (const o of G.objs) {
       const q = objXY(o), a = Math.min(1, (o.life - o.t) * 2);
       g.globalAlpha = a;
+      if (o.type === 'drop') {
+        g.globalAlpha = 1; const r = 13, low = o.y > 0.7;
+        const hs = glowSprite(low ? '255,60,40' : '255,150,40', 48); g.drawImage(hs, q.x - r * 2.6, q.y - r * 2.6, r * 5.2, r * 5.2);
+        g.save(); g.translate(q.x, q.y); g.rotate(Math.atan2(o.vy, o.vx) - Math.PI / 2);
+        const dg = g.createRadialGradient(-3, 4, 1, 0, 0, r * 1.3); dg.addColorStop(0, '#fff6c0'); dg.addColorStop(0.4, '#ffb030'); dg.addColorStop(1, '#c02a00');
+        g.fillStyle = dg; g.beginPath(); g.moveTo(0, -r * 1.7); g.quadraticCurveTo(r, -r * 0.2, r, r * 0.3); g.arc(0, r * 0.3, r, 0, Math.PI); g.quadraticCurveTo(-r, -r * 0.2, 0, -r * 1.7); g.fill(); g.restore();
+        if (Math.random() < 0.7) part(q.x + rnd(-4, 4), q.y - 6, rnd(-20, 20), rnd(-40, 0), 0.35, 2.5, '#ff8a2a', 0);
+        if (low) { const k = (o.y - 0.7) / 0.14; g.strokeStyle = `rgba(255,51,85,${0.4 + 0.4 * Math.sin(tt * 20)})`; g.lineWidth = 2; g.beginPath(); g.arc(q.x, q.y, r + 10 - k * 4, 0, 7); g.stroke(); }
+        continue;
+      }
       if (o.type === 'bubble') {
         const r = 22 + Math.sin(o.t * 6) * 2, hs = glowSprite('255,180,60', 64); g.drawImage(hs, q.x - r * 2, q.y - r * 2, r * 4, r * 4);
         const bg2 = g.createRadialGradient(q.x - 6, q.y - 8, 2, q.x, q.y, r); bg2.addColorStop(0, '#fff3c0'); bg2.addColorStop(0.5, '#ff9a2a'); bg2.addColorStop(1, 'rgba(255,60,0,.4)');
@@ -391,6 +408,24 @@ const FX = (() => {
       g.fillStyle = `rgba(40,40,50,${0.3 * evFxA})`; g.fillRect(0, 0, W, H);
       for (let i = 0; i < 3; i++) part(rnd(-50, W), -10, rnd(60, 160), rnd(80, 160), 4, 2 + Math.random() * 2, 'rgba(200,200,210,.7)', 0);
     }
+    // stabilité du volcan : fissures dans le décor
+    if (S.danger > 20) {
+      const k = (S.danger - 20) / 80, n = Math.ceil(k * CR.length);
+      g.lineCap = 'round'; g.strokeStyle = `rgba(255,${120 - k * 80 | 0},40,${0.35 + 0.4 * k + 0.15 * Math.sin(tt * (3 + k * 8))})`; g.lineWidth = 1.5 + k * 2.5;
+      for (let i = 0; i < n; i++) { const c = CR[i]; g.beginPath(); g.moveTo(c[0] * W, c[1] * H); for (let j = 2; j < c.length; j += 2) g.lineTo(c[j] * W, c[j + 1] * H); g.stroke(); }
+      if (k > 0.6 && Math.random() < k * 0.3) { const c = CR[Math.random() * n | 0]; part(c[2] * W, c[3] * H, rnd(-20, 20), rnd(-120, -60), 0.8, 3, '#ff5a1a', 200); }
+    }
+    for (const sc of scorch) { sc.t -= dt; if (sc.t <= 0) continue; g.globalAlpha = Math.min(1, sc.t / 2) * 0.8; const hs = glowSprite('255,60,0', 40); g.drawImage(hs, sc.x - 34, sc.y - 14, 68, 28); g.fillStyle = 'rgba(20,5,2,.85)'; g.beginPath(); g.ellipse(sc.x, sc.y, 22, 6, 0, 0, 7); g.fill(); g.globalAlpha = 1; }
+    for (let i = scorch.length - 1; i >= 0; i--) if (scorch[i].t <= 0) scorch.splice(i, 1);
+    for (const b of beams) { b.t -= dt; if (b.t <= 0) continue; g.strokeStyle = `rgba(63,240,255,${b.t * 2})`; g.lineWidth = 3; g.beginPath(); g.moveTo(b.x0, b.y0); g.lineTo(b.x, b.y); g.stroke(); g.fillStyle = '#3ff0ff'; g.fillRect(b.x0 - 6, b.y0 - 3, 12, 6); }
+    for (let i = beams.length - 1; i >= 0; i--) if (beams[i].t <= 0) beams.splice(i, 1);
+    if (S.fireUntil > now()) { for (let i = 0; i < 4; i++) part(rnd(0, W), H * 0.86 + rnd(-6, 6), rnd(-15, 15), rnd(-160, -70), 0.9, 4 + Math.random() * 5, Math.random() < 0.5 ? '#ff5a1a' : '#ffc23a', -40); g.fillStyle = `rgba(255,70,0,${0.08 + 0.04 * Math.sin(tt * 9)})`; g.fillRect(0, H * 0.6, W, H * 0.4); }
+    if (majorA > 0) {
+      majorA = Math.max(0, majorA - dt * 0.35);
+      g.fillStyle = `rgba(255,${60 + 100 * (1 - majorA) | 0},0,${majorA * 0.55})`; g.fillRect(0, 0, W, H);
+      for (let i = 0; i < 10; i++) part(W / 2 + rnd(-40, 40), H * 0.3, rnd(-420, 420), rnd(-900, -500), 2.4, 6 + Math.random() * 8, Math.random() < 0.5 ? '#ff3d00' : '#ffd23a', 600);
+      if (majorA > 0.5) shakeA = Math.max(shakeA, 16);
+    }
     // zone de fusion : vignette rouge pulsante
     const inst = S.inst / 100;
     if (inst > 0.6) {
@@ -439,7 +474,11 @@ const FX = (() => {
   return {
     init(c) { cv = c; g = cv.getContext('2d', { alpha: false }); resize(); },
     resize, draw, tap, float, burst, crea, creaIcon, objXY,
-    W: () => W, groundY: () => H * 0.84,
+    W: () => W, H: () => H, groundY: () => H * 0.84,
+    dropImpact(x, y) { burst(x, y, 34, '#ff5a1a', 360); burst(x, y, 12, '#ffd23a', 200); shakeA = Math.max(shakeA, 9); flashA = Math.max(flashA, 0.45); flashC = '#ff1a1a'; scorch.push({ x, y: H * 0.86, t: 5 }); },
+    droneCatch(x, y) { beams.push({ x0: x + rnd(-80, 80), y0: H * 0.93, x, y, t: 0.5 }); burst(x, y, 10, '#3ff0ff', 160); },
+    fire() { flashA = 0.8; flashC = '#ff7a1a'; shakeA = 8; },
+    majorEruption() { majorA = 1; flashA = 1; flashC = '#ffffff'; shakeA = 34; burst(W / 2, H * 0.3, 200, '#ff3d00', 900); burst(C.x, C.y, 120, '#ffd23a', 700); },
     hurt(k) { hurtA = Math.min(1, hurtA + 0.35 + k * 2); shakeA = Math.max(shakeA, 4 + k * 30); },
     death() { shakeA = 30; flashA = 1; flashC = '#ff0000'; burst(C.x, C.y, 140, '#ff2a00', 650); },
     levelUp() { lvlA = 1; flashA = 0.7; flashC = '#ffd23a'; burst(C.x, C.y, 90, '#ffd23a', 520); float(F(T('levelUp'), { n: S.pl.lv }), C.x, C.y - C.r * 1.4, '#ffd23a', 30); },

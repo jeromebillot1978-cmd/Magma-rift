@@ -25,9 +25,13 @@ const G = (() => {
   const evOn = k => ev && ev.type === k && ev.t > 0;
   function tempMult() {
     if (halted > 0 || R.dead) return 0;
-    return (evOn('eruption') ? 5 : 1) * (S.speedUntil > now() ? 2 : 1) * (fusion() ? 1.5 : 1);
+    return (evOn('eruption') ? 5 : 1) * (S.speedUntil > now() ? 2 : 1) * (fusion() ? 1.5 : 1) * dangerMult()
+      * (S.fireUntil > now() ? D.DROP.fireMult : 1) * (S.masterUntil > now() ? D.DROP.masterMult : 1);
   }
-  const toolMps = t => t.mps * lvl(t.id) * Math.pow(2, msCount(lvl(t.id)));
+  const dangerMalus = () => { for (const [th, m] of D.DROP.malus) if (S.danger >= th) return m; return 0; };
+  const dangerMult = () => 1 - dangerMalus();
+  const toolOff = id => (S.off[id] || 0) > now();
+  const toolMps = t => (toolOff(t.id) ? 0 : t.mps * lvl(t.id) * Math.pow(2, msCount(lvl(t.id))));
   const baseMps = () => D.TOOLS.reduce((a, t) => a + toolMps(t), 0);
   const mpsStable = () => baseMps() * prodMult();          // sans bonus temporaires (hors ligne, récompenses)
   const mps = () => mpsStable() * tempMult();
@@ -143,6 +147,7 @@ const G = (() => {
     ad('event_x2', () => { ev.doubled = true; ev.t += ev.dur; ev.dur *= 2; UI.toast(T('doubled'), 'good'); UI.eventBanner(ev); });
   }
   function hitObj(o, px, py) {
+    if (o.type === 'drop') { dropCatch(o, px, py, false); buzz(8); return; }
     if (o.type === 'bubble') {
       o.dead = true; S.cnt.bubbles++; Q.add('bubble', 1); Snd.play('pop', 0.6, 1.4); buzz(10);
       const r = Math.random();
@@ -178,8 +183,8 @@ const G = (() => {
     else if (b.zone >= S.zonesOpen) return 'zone';
     const cd = (S.bossAt[b.id] || 0) + D.BOSS_CD - now(); return cd > 0 ? cd : 'ok';
   };
-  function bossStart(id) {
-    const b = D.BOSSES.find(x => x.id === id); if (!b || boss || bossReady(b) !== 'ok') return;
+  function bossStart(id, force) {
+    const b = D.BOSSES.find(x => x.id === id); if (!b || boss || (!force && bossReady(b) !== 'ok')) return;
     boss = { b, hp: b.hp, max: b.hp, t: D.BOSS_TIME, revived: false, hitT: 0 };
     S.bossAt[b.id] = now(); combo = 0; R.clear(); if (!S.dex[b.id]) S.dex[b.id] = { k: 0, seen: now(), best: 0 };
     FX.bossIn(b); UI.bossStart(boss); Snd.play('warn', 0.8, 0.7); Snd.play('hit', 0.8, 0.5); buzz(80);
@@ -382,6 +387,82 @@ const G = (() => {
     PG.interstitial(pl).then(() => Snd.setAd(true));
   }
 
+  /* ---------- Gouttes de magma : chaque goutte qui touche le sol est pénalisée ---------- */
+  let dropT = 3, dropSeen = false;
+  const difficulty = () => S.zonesOpen - 1 + Math.min(S.prestiges, 5) * 0.5 + Math.min(4, S.pl.lv / 10);
+  const guardL = id => S.guard[id] || 0;
+  const autoCatch = () => Math.min(D.DROP.autoCap, guardL('coll') * D.GUARD[0].v + guardL('drone') * D.GUARD[2].v + (S.crea.sala ? S.crea.sala.l * D.SALA_CATCH : 0));
+  const dropValue = () => Math.max(5, mpsStable() * D.DROP.value, clickBase() * prodMult() * D.DROP.value);
+  const guardCost = g => Math.ceil(g.base * Math.pow(g.gr, guardL(g.id)) * Math.pow(D.ZONE_MULT, Math.max(0, S.zonesOpen - 1)));
+  function buyGuard(id) {
+    const g = D.GUARD.find(x => x.id === id); if (!g || guardL(id) >= g.max) return false;
+    const c = guardCost(g); if (S.magma < c) return false;
+    S.magma -= c; S.guard[id]++; Snd.play('power', 0.6, 1.1); FX.flash('#3ff0ff'); return true;
+  }
+  function spawnDrop() {
+    const cy = FX.coreY() / Math.max(1, FX.H()), slow = 1 - Math.min(0.6, guardL('pump') * D.GUARD[1].v);
+    objs.push({ type: 'drop', x: 0.5 + rnd(-0.04, 0.04), y: cy - 0.08, vx: rnd(-0.32, 0.32), vy: rnd(-0.8, -0.5), g: D.DROP.grav(difficulty()) * slow, t: 0, life: 30, hp: 1, rot: Math.random() * 6 });
+    dropSeen = true;
+  }
+  function dropCatch(o, px, py, auto) {
+    o.dead = true; const v = dropValue(); earn(v); S.cnt.dropsOk++; Q.add('drop', 1);
+    FX.float('+' + fmt(v), px, py - 20, auto ? '#3ff0ff' : '#ffd23a', auto ? 14 : 18, 'magma');
+    if (auto) FX.float(T('dropAuto'), px, py - 44, '#3ff0ff', 11);
+    FX.burst(px, py, auto ? 10 : 16, auto ? '#3ff0ff' : '#ffb347', 220);
+    Snd.play('coin', auto ? 0.25 : 0.45, 1.3 + Math.random() * 0.2);
+  }
+  function dropLost(o) {
+    o.dead = true; const q = FX.objXY(o);
+    S.cnt.dropsLost++; S.perfectT = 0;
+    combo = Math.max(0, combo - 1);
+    S.danger = Math.min(100, S.danger + D.DROP.dangerPerLoss * (1 + difficulty() * 0.08));
+    FX.dropImpact(q.x, q.y); Snd.play('smash', 0.55, 0.6 + Math.random() * 0.1); buzz(35);
+    FX.float(T('dropLost'), q.x, q.y - 30, '#ff3355', 14);
+    if (S.danger >= 100) { majorEruption(); return; }
+    if (S.danger >= D.DROP.catasFrom && Math.random() < D.DROP.catasChance * (S.danger / 100)) dropCatas();
+  }
+  function dropCatas() {
+    const k = ['explosion', 'fire', 'collapse', 'creatures'][Math.random() * 4 | 0];
+    if (k === 'explosion') { const lost = {}; for (const r of ['magma', 'embers', 'obsidian', 'crystals', 'runes']) { const v = S[r] * D.DROP.explosionLoss; if (r === 'magma') S.magma -= v; else S[r] = Math.floor(S[r] - v); lost[r] = v; } FX.catastrophe(); Snd.play('hit', 0.8, 0.8); UI.dropCatas(k, lost); }
+    if (k === 'fire') { S.fireUntil = Math.max(now(), S.fireUntil) + D.DROP.fireDur * 1000; FX.fire(); Snd.play('warn', 0.7, 0.7); UI.dropCatas(k); }
+    if (k === 'collapse') { const own = D.TOOLS.filter(t => lvl(t.id) > 0 && !toolOff(t.id)); if (!own.length) { S.fireUntil = Math.max(now(), S.fireUntil) + D.DROP.fireDur * 1000; FX.fire(); UI.dropCatas('fire'); return; } const t = own[Math.random() * own.length | 0]; S.off[t.id] = now() + D.DROP.collapseDur * 1000; FX.shake(18); Snd.play('shield_break', 0.8, 0.7); UI.dropCatas(k, t.id); }
+    if (k === 'creatures') { const n = 1 + (Math.random() < 0.4 ? 1 : 0); for (let i = 0; i < n; i++) R.spawn(true); FX.shake(10); UI.dropCatas(k); }
+    buzz([60, 40, 90]);
+  }
+  function majorEruption() {
+    combo = 0; S.speedUntil = 0; S.masterUntil = 0; S.fireUntil = 0; if (ev) ev.t = 0;
+    for (const r of ['magma', 'embers', 'obsidian', 'crystals', 'runes']) { if (r === 'magma') S.magma *= 1 - D.DROP.majorLoss; else S[r] = Math.floor(S[r] * (1 - D.DROP.majorLoss)); }
+    S.danger = D.DROP.majorReset; S.cnt.catas++;
+    for (const o of objs) if (o.type === 'drop') o.dead = true;
+    FX.majorEruption(); Snd.play('hit', 1, 0.45); Snd.play('penalty', 0.9, 0.6); buzz([200, 80, 200, 80, 300]);
+    UI.majorEruption();
+    const b = D.BOSSES.find(x => !x.world && x.zone === S.zone);
+    if (b) setTimeout(() => { if (!R.dead) bossStart(b.id, true); }, 2600);
+  }
+  function dropTick(dt) {
+    if (R.dead || boss) return;
+    S.danger = Math.max(0, S.danger - D.DROP.dangerDecay * dt);
+    if (S.cnt.clicks > 10) { dropT -= dt; if (dropT <= 0) { dropT = D.DROP.every(difficulty()) * rnd(0.75, 1.25) * (evOn('eruption') ? 0.5 : 1); spawnDrop(); } }
+    // jeu parfait : 5 minutes sans perdre une goutte → Maître de la Lave + coffre bonus
+    if (dropSeen) {
+      S.perfectT += dt;
+      if (S.perfectT >= D.DROP.perfectTime) {
+        S.perfectT = 0; S.masterUntil = now() + D.DROP.masterDur * 1000;
+        const got = give({ msec: 300, crystals: 20, embers: 40 }); FX.flash('#ffd23a'); Snd.play('record', 0.9); buzz([40, 40, 80]); UI.master(got);
+      }
+    }
+    for (const o of objs) {
+      if (o.type !== 'drop' || o.dead) continue;
+      o.vy += o.g * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.rot += dt * 3;
+      if (o.x < 0.03 || o.x > 0.97) { o.vx = -o.vx; o.x = clamp(o.x, 0.03, 0.97); }
+      if (o.y >= D.DROP.ground) {
+        const q = FX.objXY(o);
+        if (Math.random() < autoCatch()) { FX.droneCatch(q.x, q.y); dropCatch(o, q.x, q.y, true); }
+        else dropLost(o);
+      }
+    }
+  }
+
   /* ---------- Boucle ---------- */
   let secT = 0;
   function tick(dt) {
@@ -404,8 +485,9 @@ const G = (() => {
       if (o.type === 'meteor') { o.y = Math.min(o.ty, o.y + dt * 1.4); }
       else if (o.type === 'dragon') { o.x += dt * 0.12; o.y += Math.sin(o.t * 2) * dt * 0.05; }
       else if (o.type === 'bubble') { o.y -= dt * 0.11; o.x += Math.sin(o.t * 2 + o.ph) * dt * 0.03; }
-      if (o.t > o.life || o.x > 1.2 || o.y < -0.2) o.dead = true;
+      if (o.type !== 'drop' && (o.t > o.life || o.x > 1.2 || o.y < -0.2)) o.dead = true;
     }
+    dropTick(dt);
     for (let i = objs.length - 1; i >= 0; i--) if (objs[i].dead) objs.splice(i, 1);
     // boss
     if (boss) {
@@ -420,13 +502,14 @@ const G = (() => {
   /** Toucher dans la scène : objets d'abord, puis boss, puis cœur de magma */
   function pointer(px, py) {
     if (R.dead) return;
-    for (const o of objs) { if (o.dead) continue; const q = FX.objXY(o), r = o.type === 'dragon' ? 70 : o.type === 'bubble' ? 42 : 55; if (Math.hypot(q.x - px, q.y - py) < r) { hitObj(o, px, py); return; } }
+    for (const o of objs) { if (o.dead) continue; const q = FX.objXY(o), r = o.type === 'dragon' ? 70 : o.type === 'bubble' ? 42 : o.type === 'drop' ? 46 : 55; if (Math.hypot(q.x - px, q.y - py) < r) { hitObj(o, px, py); return; } }
     if (!boss && R.hit(px, py)) return;
     if (halted > 0 && !boss) { FX.burst(px, py, 4, '#555'); return; }
     tap(px, py, false);
   }
 
   return {
+    dangerMalus, toolOff, autoCatch, guardCost, buyGuard, guardL, majorEruption,
     lvl, tal, creaB, artV, achN, trophies, rank, worldEv, msCount, prodMult, tempMult, toolMps, baseMps, mps, mpsStable, clickVal, critChance, critDmg, dropMult,
     get combo() { return combo; }, comboMult, get halted() { return halted; }, fusion, get ev() { return ev; }, objs, get boss() { return boss; },
     earn, give, tap, pointer, vent, catasAd, startEvent, evDouble, lootDouble,
