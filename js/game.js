@@ -419,7 +419,7 @@ const G = (() => {
     S.danger = Math.min(100, S.danger + D.DROP.dangerPerLoss * (1 + difficulty() * 0.08));
     FX.dropImpact(q.x, q.y); Snd.play('smash', 0.55, 0.6 + Math.random() * 0.1); buzz(35);
     FX.float(T('dropLost'), q.x, q.y - 30, '#ff3355', 14);
-    if (S.danger >= 100) { majorEruption(); return; }
+    if (S.danger >= 100) { majorEruption(true); return; }
     if (S.danger >= D.DROP.catasFrom && Math.random() < D.DROP.catasChance * (S.danger / 100)) dropCatas();
   }
   function dropCatas() {
@@ -430,13 +430,14 @@ const G = (() => {
     if (k === 'creatures') { const n = 1 + (Math.random() < 0.4 ? 1 : 0); for (let i = 0; i < n; i++) R.spawn(true); FX.shake(10); UI.dropCatas(k); }
     buzz([60, 40, 90]);
   }
-  function majorEruption() {
+  function majorEruption(death) {
     combo = 0; S.speedUntil = 0; S.masterUntil = 0; S.fireUntil = 0; if (ev) ev.t = 0;
-    for (const r of ['magma', 'embers', 'obsidian', 'crystals', 'runes']) { if (r === 'magma') S.magma *= 1 - D.DROP.majorLoss; else S[r] = Math.floor(S[r] * (1 - D.DROP.majorLoss)); }
+    if (!death) for (const r of ['magma', 'embers', 'obsidian', 'crystals', 'runes']) { if (r === 'magma') S.magma *= 1 - D.DROP.majorLoss; else S[r] = Math.floor(S[r] * (1 - D.DROP.majorLoss)); }
     S.danger = D.DROP.majorReset; S.cnt.catas++;
     for (const o of objs) if (o.type === 'drop') o.dead = true;
     FX.majorEruption(); Snd.play('hit', 1, 0.45); Snd.play('penalty', 0.9, 0.6); buzz([200, 80, 200, 80, 300]);
     UI.majorEruption();
+    if (death) { S.danger = 100; setTimeout(() => R.die('drops'), 1400); return; }   // trop de magma au sol : il faut ressusciter
     const b = D.BOSSES.find(x => !x.world && x.zone === S.zone);
     if (b) setTimeout(() => { if (!R.dead) bossStart(b.id, true); }, 2600);
   }

@@ -95,9 +95,9 @@ const R = (() => {
   }
   function respawn(withAd) {
     if (!dead) return;
-    const back = full => { dead = false; S.pl.hp = Math.round(maxHp() * (full ? 1 : 0.5)); invulT = 4; spawnT = 15; UI.closeDeath(); FX.flash('#5cff9d'); Snd.play('blue', 0.7); if (window.CG) CG.gameplayStart(); save(); };
+    const back = full => { if (cause === 'drops') { S.danger = full ? 20 : 60; for (const o of G.objs) if (o.type === 'drop') o.dead = true; } dead = false; S.pl.hp = Math.round(maxHp() * (full ? 1 : 0.5)); invulT = 4; spawnT = 15; UI.closeDeath(); FX.flash('#5cff9d'); Snd.play('blue', 0.7); if (window.CG) CG.gameplayStart(); save(); };
     if (withAd) G.ad('revive', () => back(true));
-    else { const lost = S.magma * D.DEATH_LOSS; S.magma -= lost; back(false); }
+    else { const lost = S.magma * (cause === 'drops' ? 0.25 : D.DEATH_LOSS); S.magma -= lost; back(false); }
   }
   const shield = s => { invulT = Math.max(invulT, s); };
 
@@ -128,5 +128,5 @@ const R = (() => {
   }
   function clear() { mons.length = 0; }
 
-  return { spawn, mons, monXY, monName, stats, tier, atk, maxHp, xpNext, levelMult, gainXp, hit, damage, respawn, shield, tick, clear, dexN, get dead() { return dead; }, get cause() { return cause; }, get invul() { return invulT; } };
+  return { die, spawn, mons, monXY, monName, stats, tier, atk, maxHp, xpNext, levelMult, gainXp, hit, damage, respawn, shield, tick, clear, dexN, get dead() { return dead; }, get cause() { return cause; }, get invul() { return invulT; } };
 })();

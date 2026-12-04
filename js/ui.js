@@ -449,7 +449,7 @@ const UI = (() => {
     $('dTitle').textContent = T('death');
     $('dCause').textContent = F(T('deathCause.' + k), { m: mid ? T('mon.' + mid) : '' });
     $('dStats').textContent = F(T('deathStats'), { l: S.pl.lv, k: fmt(S.cnt.kills), d: S.cnt.deaths });
-    $('dRes').textContent = T('respawn'); $('dAd').innerHTML = `${ic('video')}${T('reviveAd')}`; $('dAd').classList.toggle('hidden', !PG.rewardedOk());
+    const dr = k === 'drops'; $('dRes').textContent = T(dr ? 'respawnDrops' : 'respawn'); $('dRes').className = dr ? 'btn ghost' : 'btn'; $('dAd').innerHTML = `${ic('video')}${T(dr ? 'reviveDrops' : 'reviveAd')}`; $('dAd').classList.toggle('hidden', !PG.rewardedOk());
     $('death').classList.remove('hidden');
   }
   const closeDeath = () => $('death').classList.add('hidden');
