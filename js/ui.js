@@ -113,7 +113,7 @@ const UI = (() => {
   }
   function paneTools() {
     const sp = S.speedUntil > now();
-    let h = `<h3>${ic('pick')}${T('tabs.tools')}<span class="sub">${ic('magma', 'ic')} ${fmt(G.clickVal())} ${T('perClick')}</span></h3>`;
+    let h = `<h3>${ic('pick')}${T('tabs.tools')}<span class="sub">${ic('skull', 'ic')} ${fmt(G.clickVal())} ${T('perHit')}</span></h3>`;
     h += `<button class="adb" style="width:100%" data-act="speed" ${G.adBusy || S.speedUntil - now() > 25 * 60e3 ? 'disabled' : ''}>${ic('video')}${sp ? F(T('speedOn'), { t: fmtTime((S.speedUntil - now()) / 1000) }) + ' · +5 MIN' : T('speedAd')}</button>`;
     h += `<div class="buyx" style="margin-top:8px">${[[1, 'x1'], [10, 'x10'], [100, 'x100'], [0, 'MAX']].map(([n, l]) => `<button data-act="buyx" data-id="${n}" class="${buyN === n ? 'on' : ''}">${l}</button>`).join('')}</div>`;
     D.TOOLS.forEach((t, i) => {
@@ -122,7 +122,7 @@ const UI = (() => {
       if (!prev && l === 0) { h += `<div class="card lock"><div class="art">${ic('lock')}</div><div><b class="nm">???</b><div class="ds">${ic('magma', 'ic')} ${fmt(t.base)}</div></div><div></div></div>`; return; }
       const nx = D.MILESTONES.find(m => m > l), prevM = [...D.MILESTONES].reverse().find(m => m <= l) || 0;
       const mpsT = G.toolMps(t) * G.prodMult(), msx = Math.pow(2, G.msCount(l));
-      const eff = (t.click ? `+${fmt(t.click * G.prodMult())} ${T('perClick')} · ` : '') + `${fmt(t.mps * msx * G.prodMult())}${T('perSec')}/${T('lv').replace(' {n}', '').toLowerCase()}`;
+      const eff = (t.click ? `+${fmt(t.click * G.prodMult())} ${T('perHit')} · ` : '') + `${fmt(t.mps * msx * G.prodMult())}${T('perSec')}/${T('lv').replace(' {n}', '').toLowerCase()}`;
       h += `<div class="card${can ? ' can' : ''}" style="--tc:${t.col}"><div class="art" style="color:${t.col}">${ic(t.icon)}</div>
         <div><b class="nm">${toolName(t.id)}</b><span class="lv">${F(T('lv'), { n: l })}</span>
         <div class="ds">${l ? `<i>${fmt(mpsT)}${T('perSec')}</i> · ` : ''}${eff}</div>

@@ -467,7 +467,7 @@ const FX = (() => {
     squash = Math.min(1, squash + (auto ? 0.2 : 0.6));
     const n = auto ? 3 : crit ? 26 : 9, z = zone();
     for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, sp = (crit ? 420 : 240) * (0.3 + Math.random()); part(x, y, Math.cos(a) * sp, Math.sin(a) * sp - 120, 0.5 + Math.random() * 0.5, 2 + Math.random() * (crit ? 5 : 3), Math.random() < 0.3 ? '#fff3b0' : z.lava); }
-    if (!auto || Math.random() < 0.3) float('+' + fmt(v), x + rnd(-24, 24), y - 20, mega ? '#ff5ad2' : crit ? '#ff3355' : '#ffe0a0', mega ? 34 : crit ? 26 : 17);
+    if (v > 0 && (!auto || Math.random() < 0.3)) float('+' + fmt(v), x + rnd(-24, 24), y - 20, mega ? '#ff5ad2' : crit ? '#ff3355' : '#ffe0a0', mega ? 34 : crit ? 26 : 17);
     if (crit) { float(mega ? T('mega') : T('crit'), x, y - 60, mega ? '#ff5ad2' : '#ff6a3a', mega ? 24 : 18); shakeA = Math.max(shakeA, mega ? 14 : 7); }
     else if (!auto) shakeA = Math.max(shakeA, 1.5);
   }

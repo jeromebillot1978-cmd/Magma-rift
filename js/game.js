@@ -81,7 +81,7 @@ const G = (() => {
     if (Math.random() < critChance()) { crit = true; v *= critDmg(); if (Math.random() < 0.05) { mega = true; v *= 5; } }
     if (boss) { bossHit(v, crit, px, py); }
     else {
-      earn(v);
+      v = 0;      // toucher le magma ne rapporte pas de magma : il sert au combo, aux boss et aux monstres
       // instabilité : chaque frappe chauffe le volcan
       if (!auto && halted <= 0) addInst(0.6 * D.ZONES[S.zone].inst);
     }
