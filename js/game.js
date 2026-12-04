@@ -16,7 +16,7 @@ const G = (() => {
   const worldEv = () => D.WORLD_EVENTS[Math.floor((new Date(new Date().toDateString()).getTime()) / 864e5) % 3];
   const msCount = l => D.MILESTONES.filter(m => l >= m).length;
   function prodMult() {
-    return Math.pow(D.ZONE_MULT, S.zonesOpen - 1) * (1 + D.SOUL_PROD * S.soulsLife) * (1 + 0.01 * achN()) * (1 + D.BOSS_TROPHY * trophies())
+    return Math.pow(D.ZONE_MULT, S.zonesOpen - 1) * (1 + D.SOUL_PROD * S.soulsLife) * (1 + 0.005 * achN()) * (1 + D.BOSS_TROPHY * trophies())
       * (1 + creaB('prod') + creaB('dragon')) * (1 + creaB('all')) * (1 + artV('prod')) * (1 + D.TALENTS[0].v * tal('speed'))
       * (rank() >= 5 ? 3 : 1) * (worldEv() === 'lavatide' ? 1.5 : 1) * R.levelMult();
   }
@@ -85,7 +85,7 @@ const G = (() => {
       // instabilité : chaque frappe chauffe le volcan
       if (!auto && halted <= 0) addInst(0.6 * D.ZONES[S.zone].inst);
     }
-    S.cnt.clicks++; Q.add('clicks', 1); if (!auto) R.gainXp(0.25);
+    S.cnt.clicks++; Q.add('clicks', 1); if (!auto) R.gainXp(0.1);
     if (crit) { S.cnt.crits++; Q.add('crit', 1); S.embers += mega ? 5 : 1; buzz(mega ? 40 : 12); }
     // butin d'exploration (ressource unique de la zone + cristaux)
     const z = D.ZONES[S.zone];
@@ -151,7 +151,7 @@ const G = (() => {
     if (o.type === 'bubble') {
       o.dead = true; S.cnt.bubbles++; Q.add('bubble', 1); Snd.play('pop', 0.6, 1.4); buzz(10);
       const r = Math.random();
-      if (r < 0.7) { const m = Math.max(mpsStable() * 15, clickVal() * 12, 20); earn(m); FX.float('+' + fmt(m), px, py, '#ffd23a', 22, 'magma'); }
+      if (r < 0.7) { const m = Math.max(mpsStable() * 5, clickVal() * 4, 8); earn(m); FX.float('+' + fmt(m), px, py, '#ffd23a', 22, 'magma'); }
       else if (r < 0.9) { const c = 1 + (Math.random() * 3 | 0); S.crystals += c; FX.float('+' + c, px, py, D.RES_COL.crystals, 22, 'crystals'); }
       else { const e = 3 + (Math.random() * 6 | 0); S.embers += e; FX.float('+' + e, px, py, D.RES_COL.embers, 22, 'embers'); }
       FX.burst(px, py, 18, '#ffb347');
@@ -159,7 +159,7 @@ const G = (() => {
     }
     if (o.type === 'zone') {
       o.dead = true; S.cnt.zevents++; Q.add('zevent', 1); Snd.play('blue', 0.7, 1.2); buzz(25);
-      const n = dropZone(px, py, 6 * dropMult()); const m = Math.max(50, mpsStable() * 20); earn(m);
+      const n = dropZone(px, py, 6 * dropMult()); const m = Math.max(20, mpsStable() * 6); earn(m);
       FX.float(T('zev.' + D.ZONES[S.zone].ev), px, py - 40, D.ZONES[S.zone].lava, 18); FX.burst(px, py, 40, D.ZONES[S.zone].lava); void n;
       return;
     }
@@ -167,8 +167,8 @@ const G = (() => {
     if (o.hp > 0) return;
     o.dead = true; S.cnt.events++; Q.add('event', 1);
     let loot;
-    if (o.type === 'meteor') loot = { msec: 60 * dropMult(), crystals: Math.round(rnd(8, 15) * (worldEv() === 'starfall' ? 2 : 1)), obsidian: Math.round(rnd(3, 8)) };
-    else { S.cnt.dragon++; loot = { msec: 300 * dropMult(), crystals: 30, runes: 10, embers: 80 }; }
+    if (o.type === 'meteor') loot = { msec: 20 * dropMult(), crystals: Math.round(rnd(8, 15) * (worldEv() === 'starfall' ? 2 : 1)), obsidian: Math.round(rnd(3, 8)) };
+    else { S.cnt.dragon++; loot = { msec: 80 * dropMult(), crystals: 30, runes: 10, embers: 80 }; }
     const got = give(loot); if (o.type === 'dragon') hatch(false, 1);
     if (ev && (ev.type === 'meteor' || ev.type === 'dragon')) ev.t = 0;
     FX.catchFx(px, py, o.type); Snd.play('record', 0.7); buzz([40, 30, 60]);
@@ -196,7 +196,7 @@ const G = (() => {
   function bossWin() {
     const b = boss.b, first = !S.bossWin[b.id]; boss = null;
     const r = Object.assign({}, b.reward); if (!first) for (const k in r) r[k] = Math.ceil(r[k] / 2);
-    r.msec = (first ? 180 : 60);
+    r.msec = (first ? 30 : 10);
     const got = give(r); S.bossWin[b.id] = 1; S.cnt.bosses++; Q.add('boss', 1); S.dex[b.id].k++; R.gainXp(120 * (b.world ? 20 : b.zone + 1)); if (window.CG) CG.happytime();
     FX.bossOut(true); Snd.play('record', 0.9); buzz([60, 40, 120]);
     UI.bossEnd(true, b, got, first); bossEndT = now();
@@ -221,9 +221,10 @@ const G = (() => {
     const c = toolCost(t, n); if (c > S.magma) return false;
     const before = msCount(lvl(id));
     S.magma -= c; S.tools[id] += n; S.cnt.levels += n; Q.add('levels', n);
-    const ms = msCount(lvl(id)) > before;
-    Snd.play(ms ? 'level' : 'power', ms ? 0.7 : 0.45, 1 + Math.min(0.4, lvl(id) / 400));
-    if (ms) { UI.toast(`${T('tools.' + id)[0]} · x2 !`, 'gold'); FX.flash('#ffc23a'); buzz(30); }
+    const ms = msCount(lvl(id)) > before, first = lvl(id) === n, big = c >= Math.max(60, mpsStable() * 90);
+    if (first || ms || big) {           // gros achat : « Enfin ! Je l'ai débloqué. »
+      UI.bigBuy(id, lvl(id), first ? 'new' : ms ? 'ms' : 'big'); FX.bigBuy(); Snd.play('record', 0.8, 1.05); Snd.play('level', 0.6); buzz([30, 30, 60]);
+    } else Snd.play('power', 0.45, 1 + Math.min(0.4, lvl(id) / 400));
     return true;
   }
 
@@ -308,7 +309,7 @@ const G = (() => {
     const done = (q, st) => prog(q, st.p) >= q.n;
     function claimMain() {
       const q = D.MAIN[S.mainQ]; if (!q || !done(q, { p: S.mainP })) return;
-      const got = give(Object.assign({ xp: 15 * (S.mainQ + 1) }, q.r)); S.mainQ++; S.mainP = 0;
+      const got = give(Object.assign({ xp: 8 * (S.mainQ + 1) }, q.r)); S.mainQ++; S.mainP = 0;
       Snd.play('coin', 0.8, 1.2); Snd.play('level', 0.5); buzz(25); UI.rewardFx(got);
     }
     function claim(scope, k) {
@@ -350,7 +351,7 @@ const G = (() => {
   const chestReady = () => now() >= S.chestAt;
   function openChest() {
     if (!chestReady()) return;
-    const k = 1 + artV('chest'), r = { msec: 600, crystals: Math.round(rnd(10, 25)), embers: Math.round(rnd(20, 50)) };
+    const k = 1 + artV('chest'), r = { msec: 300, crystals: Math.round(rnd(10, 25)), embers: Math.round(rnd(20, 50)) };
     if (Math.random() < 0.3) r.obsidian = Math.round(rnd(5, 12)); if (Math.random() < 0.2) r.runes = Math.round(rnd(3, 8));
     const got = give(r, k); S.chestAt = now() + D.CHEST_EVERY; S.cnt.chests++; Q.add('chest', 1);
     Snd.play('record', 0.8); Snd.play('coin', 0.7); buzz([30, 30, 60]);

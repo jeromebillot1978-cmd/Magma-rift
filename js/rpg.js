@@ -14,7 +14,7 @@ const R = (() => {
   const atk = () => (D.PLAYER.atk + G.lvl('pickB') * 0.6 + G.lvl('pickO') * 2.5 + G.lvl('drillM') * 0.3 + G.lvl('drillI') * 1)
     * Math.pow(D.PLAYER.atkGrowth, lv() - 1) * (1 + G.artV('boss')) * (1 + D.DEX_ATK * dexN()) * (1 + 0.1 * G.trophies()) * (1 + G.creaB('all'));
   const xpNext = () => D.xpNext(lv());
-  const levelMult = () => 1 + 0.05 * (lv() - 1);           // +5 % de production par niveau
+  const levelMult = () => 1 + 0.02 * (lv() - 1);           // +2 % de production par niveau
 
   function gainXp(n) {
     if (!(n > 0)) return;

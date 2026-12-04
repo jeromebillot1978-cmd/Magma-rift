@@ -14,16 +14,16 @@ D.RES_COL = { magma: '#ff7a1a', embers: '#ffb347', obsidian: '#b48cff', crystals
 /* ---------- Couche 2 : outils ---------- */
 // mps = magma/s par niveau · click = puissance de clic par niveau · paliers : production x2
 D.TOOLS = [
-  { id: 'pickB', base: 15, mps: 0.25, click: 1, icon: 'pick', col: '#c9b8a8' },
-  { id: 'pickO', base: 250, mps: 2, click: 3, icon: 'pick', col: '#b48cff' },
-  { id: 'drillM', base: 1600, mps: 12, click: 0, icon: 'drill', col: '#ff7a1a' },
-  { id: 'drillI', base: 20000, mps: 85, click: 0, icon: 'drill', col: '#ff3d00' },
-  { id: 'extract', base: 2.6e5, mps: 600, click: 0, icon: 'pump', col: '#ffc23a' },
-  { id: 'titan', base: 4e6, mps: 4500, click: 0, icon: 'refinery', col: '#3ff0ff' },
+  { id: 'pickB', base: 20, mps: 0.175, click: 0.25, icon: 'pick', col: '#c9b8a8' },
+  { id: 'pickO', base: 400, mps: 1.4, click: 1, icon: 'pick', col: '#b48cff' },
+  { id: 'drillM', base: 1600, mps: 8.4, click: 0, icon: 'drill', col: '#ff7a1a' },
+  { id: 'drillI', base: 20000, mps: 60, click: 0, icon: 'drill', col: '#ff3d00' },
+  { id: 'extract', base: 2.6e5, mps: 420, click: 0, icon: 'pump', col: '#ffc23a' },
+  { id: 'titan', base: 4e6, mps: 3150, click: 0, icon: 'refinery', col: '#3ff0ff' },
 ];
-D.TOOL_GROWTH = 1.15;
-D.MILESTONES = [10, 25, 50, 75, 100, 150, 200, 250, 300, 400, 500, 600, 800, 1000];
-D.CLICK_FROM_MPS = 0.03;          // chaque clic vaut aussi 3 % de la production/s
+D.TOOL_GROWTH = 1.45;              // coût = base × 1,45^niveau (économie ralentie)
+D.MILESTONES = [10, 25, 50, 75, 100, 150, 200, 300];
+D.CLICK_FROM_MPS = 0.02;          // chaque clic vaut aussi 3 % de la production/s
 
 /* ---------- Couche 3 : créatures du magma (collection) ---------- */
 // rar : 0 commune, 1 rare, 2 épique, 3 légendaire · bonus par niveau
@@ -55,7 +55,7 @@ D.ZONES = [
   { id: 'isle', cost: 4e11, res: 'obsidian', sky: ['#02040a', '#0a1a3a'], hill: ['#05070e', '#0a0d18', '#101426'], lava: '#b48cff', glow: '180,140,255', inst: 1.7, ev: 'tide', boss: 'kraken' },
   { id: 'rift', cost: 1.5e13, res: 'crystals', sky: ['#000000', '#2a0016'], hill: ['#0a0006', '#14000c', '#200012'], lava: '#ff2a5a', glow: '255,42,90', inst: 2, ev: 'void', boss: 'dragon' },
 ];
-D.ZONE_MULT = 1.6;                     // production x1,6 par zone débloquée
+D.ZONE_MULT = 1.35;                    // production x1,35 par zone débloquée
 
 /* ---------- Boss (8 de zone + 2 mondiaux) ---------- */
 D.BOSS_TIME = 30;                      // secondes de combat
@@ -65,7 +65,7 @@ D.BOSSES = [
   { id: 'w0', zone: -1, after: 3, hp: 4e10, shape: 'dragon', col: '#ff2a00', world: true, reward: { obsidian: 300, runes: 150, crystals: 300, souls: 5 } },
   { id: 'w1', zone: -1, after: 7, hp: 4e15, shape: 'titan', col: '#ff5ad2', world: true, reward: { obsidian: 2000, runes: 1000, crystals: 1500, souls: 25 } },
 ];
-D.BOSS_TROPHY = 0.15;                  // +15 % de production par boss vaincu (1re victoire)
+D.BOSS_TROPHY = 0.08;                 // +15 % de production par boss vaincu (1re victoire)
 
 /* ---------- Couche 6 : artefacts légendaires (forge) ---------- */
 D.ARTIFACTS = [
@@ -167,14 +167,14 @@ D.ACH = (() => {
 /* =========================================================
    IDLE RPG : joueur, monstres sauvages, magmadex
    ========================================================= */
-D.PLAYER = { hp: 100, hpGrowth: 1.1, atk: 6, atkGrowth: 1.12, regen: 0.03, xpBase: 40, xpGrowth: 1.22 };
+D.PLAYER = { hp: 100, hpGrowth: 1.1, atk: 6, atkGrowth: 1.12, regen: 0.03, xpBase: 60, xpGrowth: 1.28 };
 D.xpNext = lv => Math.floor(D.PLAYER.xpBase * Math.pow(D.PLAYER.xpGrowth, lv - 1));
 // rar : 0 commun, 1 rare, 2 épique, 3 légendaire · minZ : zone minimale d'apparition
 D.MONSTERS = [
-  { id: 'sala', rar: 0, hp: 30, dmg: 4, xp: 8, w: 60, minZ: 0, shape: 'salamander', col: '#ff8a2a', loot: { embers: 4, msec: 10 } },
-  { id: 'golem', rar: 1, hp: 120, dmg: 9, xp: 25, w: 28, minZ: 0, shape: 'golem', col: '#ff6a00', loot: { embers: 10, obsidian: 2, msec: 25 } },
-  { id: 'worm', rar: 2, hp: 300, dmg: 16, xp: 60, w: 10, minZ: 1, shape: 'worm', col: '#ffaa00', loot: { crystals: 4, embers: 20, msec: 50 } },
-  { id: 'dragon', rar: 3, hp: 900, dmg: 30, xp: 180, w: 2, minZ: 2, shape: 'dragon', col: '#ff2a00', loot: { crystals: 12, runes: 4, msec: 120 } },
+  { id: 'sala', rar: 0, hp: 30, dmg: 4, xp: 8, w: 60, minZ: 0, shape: 'salamander', col: '#ff8a2a', loot: { embers: 4, msec: 2 } },
+  { id: 'golem', rar: 1, hp: 120, dmg: 9, xp: 25, w: 28, minZ: 0, shape: 'golem', col: '#ff6a00', loot: { embers: 10, obsidian: 2, msec: 5 } },
+  { id: 'worm', rar: 2, hp: 300, dmg: 16, xp: 60, w: 10, minZ: 1, shape: 'worm', col: '#ffaa00', loot: { crystals: 4, embers: 20, msec: 10 } },
+  { id: 'dragon', rar: 3, hp: 900, dmg: 30, xp: 180, w: 2, minZ: 2, shape: 'dragon', col: '#ff2a00', loot: { crystals: 12, runes: 4, msec: 25 } },
 ];
 D.MON_HP_Z = 2.2; D.MON_DMG_Z = 1.7; D.MON_XP_Z = 1.6; D.MON_LOOT_Z = 1.5;
 D.MON_TIER_KILLS = 25; D.MON_TIER_HP = 1.15; D.MON_TIER_DMG = 1.08;   // progression infinie : chaque palier de 25 victoires renforce la zone
@@ -189,7 +189,7 @@ D.DEATH_LOSS = 0.1;
 D.DROP = {
   every: z => Math.max(1.8, 6 - 0.45 * z),          // secondes entre deux gouttes (z = niveau de difficulté)
   grav: z => 0.55 + 0.05 * z,                         // gravité (écran / s²)
-  ground: 0.84, value: 4, dangerPerLoss: 1, dangerDecay: 0.04,
+  ground: 0.84, value: 1.2, dangerPerLoss: 1, dangerDecay: 0.04,
   malus: [[90, 0.5], [75, 0.25], [50, 0.15], [25, 0.05]],   // seuil de danger → perte de production
   catasFrom: 50, catasChance: 0.18, explosionLoss: 0.05, fireMult: 0.7, fireDur: 30, collapseDur: 45,
   majorLoss: 0.1, majorReset: 40, perfectTime: 300, masterDur: 120, masterMult: 1.5, autoCap: 0.85,

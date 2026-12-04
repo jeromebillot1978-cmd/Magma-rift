@@ -475,6 +475,7 @@ const FX = (() => {
     init(c) { cv = c; g = cv.getContext('2d', { alpha: false }); resize(); },
     resize, draw, tap, float, burst, crea, creaIcon, objXY,
     W: () => W, H: () => H, groundY: () => H * 0.84,
+    bigBuy() { flashA = 0.9; flashC = '#ffd23a'; shakeA = Math.max(shakeA, 8); burst(C.x, C.y, 110, '#ffd23a', 620); burst(C.x, C.y, 50, '#ff7a1a', 420); lvlA = 1; },
     dropImpact(x, y) { burst(x, y, 34, '#ff5a1a', 360); burst(x, y, 12, '#ffd23a', 200); shakeA = Math.max(shakeA, 9); flashA = Math.max(flashA, 0.45); flashC = '#ff1a1a'; scorch.push({ x, y: H * 0.86, t: 5 }); },
     droneCatch(x, y) { beams.push({ x0: x + rnd(-80, 80), y0: H * 0.93, x, y, t: 0.5 }); burst(x, y, 10, '#3ff0ff', 160); },
     fire() { flashA = 0.8; flashC = '#ff7a1a'; shakeA = 8; },

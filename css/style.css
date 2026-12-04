@@ -367,3 +367,13 @@ button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
 .guard{grid-template-columns:52px minmax(0,1fr) auto}
 .guard .art{color:#3ff0ff}
 @media (max-width:900px),(orientation:portrait){ #danger .dl b{display:none} #goal{top:24px} }
+
+/* ---------- Gros achat : « Enfin ! » ---------- */
+#bigBuy{left:50%;top:38%;transform:translate(-50%,-50%);text-align:center;z-index:4;padding:14px 26px;border-radius:18px;background:radial-gradient(ellipse,rgba(80,40,0,.85),rgba(20,8,0,.6));border:1px solid #ffd23a;box-shadow:0 0 40px rgba(255,194,58,.6);animation:bigin .5s cubic-bezier(.2,1.7,.4,1)}
+#bigBuy small{display:block;font:900 12px var(--fn);letter-spacing:4px;color:#ffe9a0}
+#bigBuy b{display:block;font:900 clamp(20px,3.4vw,34px) var(--fh);letter-spacing:2px;color:#fff;text-shadow:0 0 18px #ffb000}
+#bigBuy span{font:900 14px var(--fn);color:var(--gold)}
+@keyframes bigin{from{transform:translate(-50%,-50%) scale(2);opacity:0}}
+.card .eta{font:700 11px var(--fn);color:var(--dim);margin-top:3px;text-align:center}
+.card .need{height:4px;margin-top:4px}
+.card .need i{background:linear-gradient(90deg,#5a2a10,#ff7a1a)}

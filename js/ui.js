@@ -127,7 +127,7 @@ const UI = (() => {
         <div><b class="nm">${toolName(t.id)}</b><span class="lv">${F(T('lv'), { n: l })}</span>
         <div class="ds">${l ? `<i>${fmt(mpsT)}${T('perSec')}</i> · ` : ''}${eff}</div>
         <div class="ms">${nx ? F(T('nextMs'), { n: nx }) : T('allMs')}${nx ? `<div class="bar"><i style="width:${((l - prevM) / (nx - prevM) * 100).toFixed(0)}%"></i></div>` : ''}</div></div>
-        <div class="cost"><button class="btn" data-act="tool" data-id="${t.id}" ${can ? '' : 'disabled'}>${buyN === 1 ? T('buy') : 'x' + n}</button><div class="price">${ic('magma', 'ic')}${fmt(c)}</div></div></div>`;
+        <div class="cost"><button class="btn" data-act="tool" data-id="${t.id}" ${can ? '' : 'disabled'}>${buyN === 1 ? T('buy') : 'x' + n}</button><div class="price">${ic('magma', 'ic')}${fmt(c)}</div>${can ? '' : `<div class="bar need"><i style="width:${Math.min(100, S.magma / c * 100).toFixed(0)}%"></i></div><div class="eta">${G.mps() > 0 ? F(T('eta'), { t: fmtTime((c - S.magma) / G.mps()) }) : ''}</div>`}</div></div>`;
     });
     return h;
   }
@@ -427,6 +427,14 @@ const UI = (() => {
   }
 
   let dropHintDone = false;
+  let bigT = 0;
+  function bigBuy(id, l, kind) {
+    const el = $('bigBuy'); clearTimeout(bigT);
+    el.querySelector('small').textContent = kind === 'new' ? T('bigNew') : kind === 'ms' ? T('bigMs') : T('bigBig');
+    el.querySelector('b').textContent = toolName(id); el.querySelector('span').textContent = F(T('lv'), { n: l });
+    el.classList.add('hidden'); void el.offsetWidth; el.classList.remove('hidden');
+    bigT = setTimeout(() => el.classList.add('hidden'), 1800);
+  }
   function dropCatas(k, x) {
     const t = T('dcat.' + k);
     toast(`<b style="color:#ff5a3a">${t[0]}</b> ${F(t[1], { t: x && typeof x === 'string' ? toolName(x) : '' })}${k === 'explosion' && x ? ' ' + Object.entries(x).filter(([, v]) => v >= 1).map(([r, v]) => `${ic(r, 'ic')}-${fmt(v)}`).join(' ') : ''}`, 'bad');
@@ -450,7 +458,7 @@ const UI = (() => {
     const pl = $('player'); pl.classList.remove('lvup'); void pl.offsetWidth; pl.classList.add('lvup');
   }
   function dirty() { dirtyF = true; Object.keys(last).forEach(k => { last[k] = ''; }); achHtmlKey = ''; }
-  return { dropCatas, majorEruption, master, death, closeDeath, levelUp, build, update, toast, rewardFx, rewardTxt, modal, closeModal, eventBanner, catastrophe, closeCatas, bossStart, bossEnd, loot, hatch, forged, chest, offline, achToast, dirty, setTab, get tab() { return tab; } };
+  return { bigBuy, dropCatas, majorEruption, master, death, closeDeath, levelUp, build, update, toast, rewardFx, rewardTxt, modal, closeModal, eventBanner, catastrophe, closeCatas, bossStart, bossEnd, loot, hatch, forged, chest, offline, achToast, dirty, setTab, get tab() { return tab; } };
 })();
 /* Raccourci utilisé par la couche Playgama */
 const toast = (m, k) => UI.toast(m, k);
