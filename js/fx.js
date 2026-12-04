@@ -457,7 +457,7 @@ const FX = (() => {
     g.globalAlpha = 0.5; g.drawImage(vs, W / 2 - vr, H * 0.3 - vr, vr * 2, vr * 2); g.globalAlpha = 1;
     if (Math.random() < 0.3) part(W / 2 + rnd(-30, 30), H * 0.3, rnd(-15, 15), rnd(-40, -20), 4, 10 + Math.random() * 14, 'rgba(70,55,55,.18)', -4);
     if (Math.random() < 0.35) part(rnd(0, W), H * 0.88, rnd(-10, 10), rnd(-60, -25), 3, 2, `rgba(${z.glow},.8)`, -5);
-    machines(); orbit(); if (bossA <= 0.5) core(dt); else squash = 0; drawBoss(); monsters(); objects(); particles(dt); overlays(dt);
+    orbit(); if (bossA <= 0.5) core(dt); else squash = 0; drawBoss(); monsters(); objects(); particles(dt); overlays(dt);
     g.restore();
   }
 
