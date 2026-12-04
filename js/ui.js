@@ -1,0 +1,383 @@
+'use strict';
+/* =========================================================
+   INTERFACE (DOM)
+   Rendu des panneaux par chaînes comparées (aucun reflow si rien ne change),
+   délégation d'évènements, file de fenêtres, toasts.
+   ========================================================= */
+const UI = (() => {
+  const ic = (id, cls = 'ico') => `<svg class="${cls}"><use href="#i-${id}"/></svg>`;
+  const RES_SHOW = ['embers', 'crystals', 'obsidian', 'runes', 'souls'];
+  const roman = n => ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'][n] || n;
+  let tab = 'tools', buyN = 1, dirtyF = true;
+
+  /* ---------- Toasts ---------- */
+  function toast(msg, kind = '') {
+    const box = $('toasts'); const el = document.createElement('div'); el.className = 'toast ' + kind; el.innerHTML = msg;
+    box.appendChild(el); while (box.children.length > 4) box.firstChild.remove();
+    setTimeout(() => el.remove(), 3100);
+  }
+  const rewardTxt = got => Object.entries(got || {}).filter(([k, v]) => v && D.RES.includes(k)).map(([k, v]) => `<span style="display:inline-flex;align-items:center;gap:3px;margin:0 4px">${ic(k)} +${fmt(v)}</span>`).join('');
+  function rewardFx(got) { const t = rewardTxt(got); if (t) toast(t, 'gold'); FX.burst(FX.coreX(), FX.coreY() - 40, 40, '#ffc23a', 400); }
+
+  /* ---------- Fenêtres (file d'attente) ---------- */
+  const queue = []; let cur = null;
+  function modal(o) { queue.push(o); if (!cur) next(); }
+  function next() {
+    cur = queue.shift(); const m = $('modal');
+    if (!cur) { m.classList.add('hidden'); return; }
+    const w = $('mWin'); w.style.setProperty('--rc', cur.rc || '#ff7a1a');
+    w.innerHTML = (cur.title ? `<h2>${cur.title}</h2>` : '') + (cur.html || '') + `<div class="acts">${(cur.buttons || [{ t: T('ok') }]).map((b, i) => `<button class="${b.ad ? 'adb' : 'btn ' + (b.cls || '')}" data-mb="${i}">${b.ad ? ic('video') : ''}${b.t}</button>`).join('')}</div>`;
+    m.classList.remove('hidden'); Snd.play('quiz_open', 0.4);
+    w.querySelectorAll('[data-mb]').forEach(el => el.addEventListener('click', () => { const b = cur.buttons ? cur.buttons[+el.dataset.mb] : null; if (b && b.keep) { b.fn && b.fn(); return; } closeModal(); if (b && b.fn) b.fn(); }));
+    if (cur.onShow) cur.onShow(w);
+  }
+  function closeModal() { if (cur && cur.onClose) cur.onClose(); cur = null; next(); }
+  const lootHtml = got => `<div class="loot">${Object.entries(got).filter(([k, v]) => v && D.RES.includes(k)).map(([k, v]) => `<span>${ic(k)}+${fmt(v)}</span>`).join('')}</div>`;
+
+  /* ---------- Noms ---------- */
+  const toolName = id => T('tools.' + id)[0];
+  const creaName = id => T('crea.' + id);
+  const bossName = id => T('bosses.' + id);
+  function qText(q) {
+    const n = q.t === 'earn' ? fmt(q.n) : q.n;
+    return F(T('q.' + q.t), { n, tool: q.id ? toolName(q.id) : '' });
+  }
+  const rText = r => Object.entries(r).map(([k, v]) => k === 'msec' ? `${ic('magma')}${fmtTime(v)}` : k === 'magma' ? `${ic('magma')}${fmt(v)}` : `${ic(k)}${fmt(v)}`).join(' ');
+  function achName(a) {
+    const t = T('ach.' + a.cat), o = { n: a.cat === 'earn' ? fmt(a.n) : fmt(a.n), tool: a.key && a.cat === 'tool' ? toolName(a.key) : '', c: a.cat === 'crea' ? creaName(a.key) : '', b: a.cat === 'bossK' ? bossName(a.key) : '' };
+    const tier = D.ACH.filter(x => x.cat === a.cat && x.key === a.key).indexOf(a);
+    const multi = D.ACH.filter(x => x.cat === a.cat && x.key === a.key).length > 1;
+    return [F(t[0], o) + (multi ? ' ' + roman(tier) : ''), F(t[1], o)];
+  }
+
+  /* ---------- Construction ---------- */
+  function build() {
+    $('resList').innerHTML = RES_SHOW.map(r => `<div class="res" id="r_${r}" title="${T('res.' + r)}">${ic(r)}<div><b id="v_${r}">0</b><small>${T('res.' + r)}</small></div></div>`).join('');
+    const tabs = [['tools', 'pick'], ['crea', 'egg'], ['map', 'map'], ['soul', 'phoenix'], ['quests', 'scroll'], ['ach', 'trophy']];
+    $('tabs').innerHTML = tabs.map(([k, i]) => `<button class="tab${k === tab ? ' on' : ''}" data-tab="${k}">${ic(i)}<span>${T('tabs.' + k)}</span><span class="dot hidden" id="dot_${k}"></span></button>`).join('');
+    $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); });
+    $('panel').addEventListener('click', onPanel);
+    $('panel').addEventListener('pointerdown', () => { holding = true; });
+    window.addEventListener('pointerup', () => setTimeout(() => { holding = false; }, 0)); window.addEventListener('pointercancel', () => { holding = false; });
+    $('instBox').querySelector('small').textContent = T('inst');
+    $('goal').addEventListener('click', () => G.Q.claimMain());
+    $('vent').addEventListener('click', e => { e.stopPropagation(); G.vent(); });
+    $('btnDaily').addEventListener('click', () => { setTab('quests'); });
+    $('btnChest').addEventListener('click', () => G.openChest());
+    $('btnSet').addEventListener('click', settings);
+    $('bossHud').querySelector('button').addEventListener('click', () => G.bossGiveUp());
+  }
+  function setTab(k) {
+    tab = k; document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === k));
+    document.querySelectorAll('.pane').forEach(p => p.classList.toggle('hidden', p.id !== 'p-' + k));
+    $('panel').scrollTop = 0; last[k] = ''; renderPane(); Snd.play('pop', 0.3, 1.3);
+  }
+
+  /* ---------- Actions des panneaux (délégation) ---------- */
+  function onPanel(e) {
+    const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+    const a = b.dataset.act, id = b.dataset.id;
+    switch (a) {
+      case 'buyx': buyN = +id; break;
+      case 'tool': if (G.buyTool(id, buyN)) { const c = b.closest('.card'); if (c) { c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); } } break;
+      case 'speed': G.speedAd(); break;
+      case 'egg': G.hatch(true); break;
+      case 'eggad': G.eggAd(); break;
+      case 'cup': G.creaUp(id); break;
+      case 'forge': G.forge(false); break;
+      case 'zunlock': G.unlockZone(+id); break;
+      case 'zgo': G.travel(+id); break;
+      case 'boss': G.bossStart(id); break;
+      case 'rebirth': modal({ title: T('rebirthTitle'), html: `<p>${F(T('rebirthTxt'), { n: G.soulsGain() })}</p>`, rc: '#ff5ad2', buttons: [{ t: T('rebirth'), cls: 'pink', fn: () => G.rebirth() }, { t: T('cancel'), cls: 'ghost' }] }); break;
+      case 'tal': G.buyTalent(id); break;
+      case 'qmain': G.Q.claimMain(); break;
+      case 'qd': G.Q.claim('d', +id); break;
+      case 'qw': G.Q.claim('w', +id); break;
+      case 'daily': G.claimDaily(); break;
+    }
+    dirtyF = true; renderPane();
+  }
+
+  /* ---------- Panneaux ---------- */
+  const last = {};
+  let holding = false;      // pas de re-rendu pendant un appui (sinon le clic serait perdu)
+  function setHtml(k, html) {
+    if (holding || last[k] === html) return; last[k] = html;
+    const el = $('p-' + k), map = el.querySelector('#map'), sx = map ? map.scrollLeft : 0;
+    el.innerHTML = html;
+    const m2 = el.querySelector('#map'); if (m2) m2.scrollLeft = sx;
+  }
+  function paneTools() {
+    const sp = S.speedUntil > now();
+    let h = `<h3>${ic('pick')}${T('tabs.tools')}<span class="sub">${ic('magma', 'ic')} ${fmt(G.clickVal())} ${T('perClick')}</span></h3>`;
+    h += `<button class="adb" style="width:100%" data-act="speed" ${G.adBusy || S.speedUntil - now() > 25 * 60e3 ? 'disabled' : ''}>${ic('video')}${sp ? F(T('speedOn'), { t: fmtTime((S.speedUntil - now()) / 1000) }) + ' · +5 MIN' : T('speedAd')}</button>`;
+    h += `<div class="buyx" style="margin-top:8px">${[[1, 'x1'], [10, 'x10'], [100, 'x100'], [0, 'MAX']].map(([n, l]) => `<button data-act="buyx" data-id="${n}" class="${buyN === n ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+    D.TOOLS.forEach((t, i) => {
+      const l = G.lvl(t.id), prev = i === 0 || G.lvl(D.TOOLS[i - 1].id) > 0 || S.magma >= t.base * 0.5;
+      const n = buyN === 0 ? Math.max(1, G.maxBuy(t)) : buyN, c = G.toolCost(t, n), can = c <= S.magma;
+      if (!prev && l === 0) { h += `<div class="card lock"><div class="art">${ic('lock')}</div><div><b class="nm">???</b><div class="ds">${ic('magma', 'ic')} ${fmt(t.base)}</div></div><div></div></div>`; return; }
+      const nx = D.MILESTONES.find(m => m > l), prevM = [...D.MILESTONES].reverse().find(m => m <= l) || 0;
+      const mpsT = G.toolMps(t) * G.prodMult(), msx = Math.pow(2, G.msCount(l));
+      const eff = (t.click ? `+${fmt(t.click * G.prodMult())} ${T('perClick')} · ` : '') + `${fmt(t.mps * msx * G.prodMult())}${T('perSec')}/${T('lv').replace(' {n}', '').toLowerCase()}`;
+      h += `<div class="card${can ? ' can' : ''}" style="--tc:${t.col}"><div class="art" style="color:${t.col}">${ic(t.icon)}</div>
+        <div><b class="nm">${toolName(t.id)}</b><span class="lv">${F(T('lv'), { n: l })}</span>
+        <div class="ds">${l ? `<i>${fmt(mpsT)}${T('perSec')}</i> · ` : ''}${eff}</div>
+        <div class="ms">${nx ? F(T('nextMs'), { n: nx }) : T('allMs')}${nx ? `<div class="bar"><i style="width:${((l - prevM) / (nx - prevM) * 100).toFixed(0)}%"></i></div>` : ''}</div></div>
+        <div class="cost"><button class="btn" data-act="tool" data-id="${t.id}" ${can ? '' : 'disabled'}>${buyN === 1 ? T('buy') : 'x' + n}</button><div class="price">${ic('magma', 'ic')}${fmt(c)}</div></div></div>`;
+    });
+    return h;
+  }
+  function paneCrea() {
+    const found = Object.keys(S.crea).length, cdEgg = S.eggAdAt - now();
+    let h = `<h3>${ic('egg')}${T('eggT')}<span class="sub">${F(T('album'), { a: found + S.art.length, b: D.CREATURES.length + D.ARTIFACTS.length })}</span></h3>`;
+    h += `<div class="glass egg"><div class="eggArt"></div><div><div style="font-size:14.5px">${T('eggTxt')}</div><div class="acts">
+      <button class="btn" data-act="egg" ${S.crystals >= D.EGG_COST ? '' : 'disabled'}>${T('eggBuy')} · ${ic('crystals', 'ic')}${D.EGG_COST}</button>
+      <button class="adb" data-act="eggad" ${cdEgg > 0 || G.adBusy ? 'disabled' : ''}>${ic('video')}${cdEgg > 0 ? F(T('eggCd'), { t: fmtTime(cdEgg / 1000) }) : T('eggAd')}</button></div></div></div>`;
+    h += `<div class="grid" style="margin-top:10px">`;
+    D.CREATURES.forEach(c => {
+      const o = S.crea[c.id], rc = D.RARITY[c.rar].col;
+      if (!o) { h += `<div class="cre no" style="--rc:${rc}33"><img src="${FX.creaIcon(c.shape, c.col, 96, true)}" alt=""><div class="nm">${T('notFound')}</div><div class="rr" style="color:${rc}">${T('rar')[c.rar]}</div></div>`; return; }
+      const k = D.creaUpCost(o.l), max = o.l >= D.CREA_MAX, can = !max && o.c >= k.copies && S.embers >= k.embers;
+      const bv = c.bonus === 'critC' ? (c.v * o.l * 100).toFixed(0) : (c.v * o.l * 100).toFixed(0);
+      h += `<div class="cre" style="--rc:${rc}"><img src="${FX.creaIcon(c.shape, c.col)}" alt=""><div class="nm">${creaName(c.id)}</div><div class="rr">${T('rar')[c.rar]} · ${F(T('lv'), { n: o.l })}</div>
+        <div class="bn">${F(T('bonus.' + c.bonus), { v: bv })}</div>
+        ${max ? `<div class="trophy">${T('max')}</div>` : `<div style="font-size:11.5px;color:var(--dim)">${F(T('copies'), { a: o.c, b: k.copies })}</div><div class="bar"><i style="width:${Math.min(100, o.c / k.copies * 100)}%"></i></div>
+        <button class="btn" data-act="cup" data-id="${c.id}" ${can ? '' : 'disabled'}>${T('levelUp')} ${ic('embers', 'ic')}${fmt(k.embers)}</button>`}</div>`;
+    });
+    h += `</div><h3>${ic('obsidian')}${T('forgeT')}<span class="sub">${S.art.length}/${D.ARTIFACTS.length}</span></h3><p class="note">${T('forgeTxt')}</p>`;
+    if (S.art.length < D.ARTIFACTS.length) {
+      const fc = D.forgeCost(S.art.length), ok = S.obsidian >= fc.obsidian && S.runes >= fc.runes;
+      h += `<button class="btn gold wide" data-act="forge" ${ok ? '' : 'disabled'}>${T('forge')} · ${ic('obsidian', 'ic')}${fc.obsidian} ${ic('runes', 'ic')}${fc.runes}</button>`;
+    } else h += `<p class="note">${T('artifactsAll')}</p>`;
+    h += `<div class="grid arts" style="margin-top:8px">` + D.ARTIFACTS.map((a, i) => {
+      const on = S.art.includes(a.id), col = ['#ff5ad2', '#b48cff', '#ffc23a', '#ff7a1a', '#c9b8a8', '#ff3d00', '#3ff0ff', '#5cff9d', '#ff9a2a', '#ffd23a', '#ffb347', '#5cff9d', '#ff2a5a'][i];
+      return `<div class="artc${on ? ' on' : ''}"><svg style="color:${on ? col : '#2a2220'}"><use href="#i-gem"/></svg><b>${on ? T('art.' + a.id)[0] : T('notFound')}</b><span>${on ? T('art.' + a.id)[1] : ''}</span></div>`;
+    }).join('') + `</div>`;
+    return h;
+  }
+  function bossRow(b) {
+    const st = G.bossReady(b), win = S.bossWin[b.id];
+    let btn;
+    if (st === 'ok') btn = `<button class="btn" data-act="boss" data-id="${b.id}" ${G.boss ? 'disabled' : ''}>${T('bossFight')}</button>`;
+    else if (st === 'lock') btn = `<span style="font-size:11px;color:var(--dim)">${F(T('bossLock'), { b: bossName(D.BOSSES[b.after].id) })}</span>`;
+    else if (st === 'zone') btn = `${ic('lock')}`;
+    else btn = `<span style="font-size:11px;color:var(--dim)">${F(T('bossCd'), { t: fmtTime(st / 1000) })}</span>`;
+    return `<div class="boss"><img src="${FX.creaIcon(b.shape, b.col, 72)}" alt=""><div class="t"><b>${bossName(b.id)}</b>${ic('skull', 'ic')} ${fmt(b.hp)} ${win ? `<span class="trophy">${ic('trophy', 'ic')}</span>` : ''}</div><div class="bb">${btn}</div></div>`;
+  }
+  function paneMap() {
+    let h = `<h3>${ic('map')}${T('mapT')}<span class="sub">${S.zonesOpen}/8</span></h3><p class="note">${T('mapTxt')}</p><div id="map">`;
+    D.ZONES.forEach((z, i) => {
+      const open = i < S.zonesOpen, here = i === S.zone, nx = i === S.zonesOpen;
+      const art = `background:linear-gradient(180deg,${z.sky[0]},${z.sky[1]} 60%,${z.hill[2]}),radial-gradient(circle at 50% 100%,${z.lava},transparent 60%);background-blend-mode:screen`;
+      let st;
+      if (here) st = `<button class="btn ghost wide" disabled>${T('zoneHere')}</button>`;
+      else if (open) st = `<button class="btn wide" data-act="zgo" data-id="${i}">${T('zoneGo')}</button>`;
+      else if (nx) st = `<button class="btn gold wide" data-act="zunlock" data-id="${i}" ${S.magma >= z.cost ? '' : 'disabled'}>${T('zoneUnlock')} · ${ic('magma', 'ic')}${fmt(z.cost)}</button>`;
+      else st = `<button class="btn ghost wide" disabled>${ic('lock', 'ic')} ${fmt(z.cost)}</button>`;
+      h += `<div class="zn${here ? ' cur' : ''}${open ? '' : ' lock'}" style="--zl:${z.lava}"><div class="za" style="${art}">
+        <svg viewBox="0 0 230 110" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%"><path d="M0 110 L0 70 L40 52 L70 64 L100 30 L130 30 L160 60 L200 48 L230 66 L230 110Z" fill="${z.hill[1]}"/><path d="M100 30 L130 30" stroke="${z.lava}" stroke-width="4"/><circle cx="115" cy="24" r="10" fill="${z.lava}" opacity=".6"/></svg></div>
+        <div class="zb"><b class="nm">${i + 1}. ${T('zones.' + z.id)[0]}</b><div class="rs">${ic(z.res, 'ic')}${F(T('zoneRes'), { r: T('zones.' + z.id)[1] })}</div>${st}${bossRow(D.BOSSES[i])}</div></div>`;
+    });
+    h += `</div><h3>${ic('skull')}${T('worldBoss')}</h3><div class="wb">` + D.BOSSES.filter(b => b.world).map(b => `<div class="zn" style="--zl:${b.col};flex:auto"><div class="zb">${bossRow(b)}</div></div>`).join('') + `</div>`;
+    return h;
+  }
+  function paneSoul() {
+    const n = G.soulsGain(), rk = G.rank();
+    let h = `<div class="glass soulBox"><div style="font:900 14px var(--fh);letter-spacing:2px;color:#ffcff0">${T('soulT')}</div><div class="big">${ic('souls')} ${fmt(S.souls)}</div>
+      <div style="font-size:13px;color:var(--dim)">+${fmt(S.soulsLife * 10)} % · ${F(T('rankNeed'), { n: S.prestiges })}</div>
+      <p class="note" style="margin:8px 0">${T('soulTxt')}</p>
+      ${n >= 1 ? `<button class="btn pink wide" data-act="rebirth">${F(T('soulGain'), { n })}</button>` : `<p class="note">${F(T('soulNeed'), { m: fmt(D.PRES_MIN) })} (${fmt(S.runEarn)})</p>`}</div>`;
+    h += `<h3>${ic('star')}${T('rankT')}</h3><div class="ranks">` + T('ranks').map((r, i) => `<div class="rk${i < rk ? ' on' : ''}"><b>${r[0]}</b>${r[1]}<div style="margin-top:3px;font:700 10px var(--fn)">${D.RANKS[i]}</div></div>`).join('') + `</div>`;
+    h += `<h3>${ic('souls')}${T('talentsT')}</h3>`;
+    D.TALENTS.forEach(t => {
+      const l = G.tal(t.id), c = D.talentCost(l), max = l >= t.max;
+      h += `<div class="tal"><div><b>${T('talents.' + t.id)[0]}</b> <span style="font-size:13px;color:var(--dim)">${T('talents.' + t.id)[1]}</span><div class="pips">${Array.from({ length: t.max }, (_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</div></div>
+        ${max ? `<span class="trophy">${T('max')}</span>` : `<button class="btn pink" data-act="tal" data-id="${t.id}" ${S.souls >= c ? '' : 'disabled'}>${ic('souls', 'ic')}${c}</button>`}</div>`;
+    });
+    return h;
+  }
+  function qCard(q, st, act, k) {
+    const p = Math.min(q.n, G.Q.prog(q, st.p)), ok = p >= q.n, cl = st.claimed;
+    return `<div class="qc${ok && !cl ? ' ok' : ''}${cl ? ' cl' : ''}"><div class="qt"><span>${qText(q)}</span>${cl ? `<span class="trophy">${T('claimed')}</span>` : ok ? `<button class="btn gold" data-act="${act}" data-id="${k}">${T('claim')}</button>` : `<span style="font:700 12px var(--fn);color:var(--dim)">${fmt(Math.floor(p))}/${fmt(q.n)}</span>`}</div>
+      <div class="bar"><i style="width:${(p / q.n * 100).toFixed(1)}%"></i></div><div class="qr">${T('reward')} : ${rText(q.r)}</div></div>`;
+  }
+  function paneQuests() {
+    G.Q.ensure();
+    const ready = G.dailyReady(), y = (() => { const d = new Date(); d.setDate(d.getDate() - 1); return dayKey(d); })();
+    const todayIdx = ready ? (S.dailyLast === y ? S.streak % 30 : 0) : S.dayIdx;
+    let h = `<h3>${ic('cal')}${T('dailyT')}<span class="sub">${F(T('streak'), { n: ready && S.dailyLast !== y ? 0 : S.streak })}</span></h3><div class="cal">`;
+    D.DAILY.forEach((r, i) => {
+      const done = i < todayIdx || (!ready && i === todayIdx), today = ready && i === todayIdx;
+      const main = r.egg ? ic('egg', 'ic') : r.artifact ? ic('gem', 'ic') : r.crystals ? ic('crystals', 'ic') : ic('embers', 'ic');
+      h += `<div class="day${r.big ? ' big' : ''}${done ? ' done' : ''}${today ? ' today' : ''}">${i + 1}<small>${main}</small></div>`;
+    });
+    h += `</div><div style="margin-top:8px">${ready ? `<button class="btn gold wide" data-act="daily">${F(T('dailyClaim'), { n: todayIdx + 1 })} · ${rText(Object.fromEntries(Object.entries(D.DAILY[todayIdx]).filter(([k]) => k !== 'big' && k !== 'egg' && k !== 'artifact')))}${D.DAILY[todayIdx].egg ? ' ' + ic('egg', 'ic') + 'x' + D.DAILY[todayIdx].egg : ''}</button>` : `<p class="note" style="text-align:center">${T('dailyDone')}</p>`}</div>`;
+    const m = D.MAIN[S.mainQ];
+    h += `<h3>${ic('scroll')}${T('mainQ')}<span class="sub">${Math.min(S.mainQ, D.MAIN.length)}/${D.MAIN.length}</span></h3>`;
+    h += m ? qCard(m, { p: S.mainP, claimed: false }, 'qmain', 0) : `<p class="note">${T('allMain')}</p>`;
+    const tl = (() => { const d = new Date(); const t = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1); return (t - d) / 1000; })();
+    h += `<h3>${ic('star')}${T('dailyQ')}<span class="sub">${F(T('resetIn'), { t: fmtTime(tl) })}</span></h3>` + S.dq.list.map((st, k) => qCard(D.DAILY_Q[st.i], st, 'qd', k)).join('');
+    const wl = (() => { const d = new Date(); const t = new Date(d.getFullYear(), d.getMonth(), d.getDate() + (8 - (d.getDay() || 7))); return (t - d) / 1000; })();
+    h += `<h3>${ic('trophy')}${T('weeklyQ')}<span class="sub">${F(T('resetIn'), { t: fmtTime(wl) })}</span></h3>` + S.wq.list.map((st, k) => qCard(D.WEEKLY_Q[st.i], st, 'qw', k)).join('');
+    return h;
+  }
+  let achHtmlKey = '';
+  function paneAch() {
+    const n = G.achN();
+    const key = n + '|' + Math.floor(S.cnt.play / 5);
+    if (key === achHtmlKey && last.ach) return last.ach; achHtmlKey = key;
+    let h = `<h3>${ic('trophy')}${F(T('achT'), { a: n, b: D.ACH.length })}<span class="sub">${F(T('achBonus'), { v: n })}</span></h3><div class="achs">`;
+    D.ACH.forEach(a => {
+      const on = !!S.ach[a.id], [nm, ds] = achName(a);
+      h += `<div class="ach${on ? ' on' : ''}" title="${on || !a.hid ? nm + ' — ' + ds : T('hidden')}">${ic(on ? 'trophy' : a.hid ? 'lock' : 'star')}</div>`;
+    });
+    h += `</div><h3>${ic('scroll')}${T('statsT')}</h3><div class="glass stats">` +
+      [['clicks', S.cnt.clicks], ['earnAll', S.cnt.earnAll], ['crits', S.cnt.crits], ['eggs', S.cnt.eggs], ['bosses', S.cnt.bosses], ['events', S.cnt.events], ['prestiges', S.prestiges], ['bestCombo', S.cnt.bestCombo]]
+        .map(([k, v]) => `<span>${T('st.' + k)}</span><b>${fmt(v)}</b>`).join('') + `<span>${T('st.play')}</span><b>${fmtTime(S.cnt.play)}</b></div>`;
+    return h;
+  }
+  const PANES = { tools: paneTools, crea: paneCrea, map: paneMap, soul: paneSoul, quests: paneQuests, ach: paneAch };
+  function renderPane() { setHtml(tab, PANES[tab]()); }
+
+  /* ---------- HUD (10 fois par seconde) ---------- */
+  let lastMag = 0;
+  function update() {
+    const m = G.mps();
+    $('vMagma').textContent = fmt(S.magma); $('vMps').textContent = fmt(m) + T('perSec');
+    $('vMagma2').textContent = fmt(S.magma); $('vMps2').textContent = '+' + fmt(m) + T('perSec');
+    if (S.magma > lastMag * 1.15 + 5) { const b = $('mpsBox'); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
+    lastMag = S.magma;
+    RES_SHOW.forEach(r => { const el = $('v_' + r); const v = fmt(S[r]); if (el.textContent !== v) { el.textContent = v; const p = el.closest('.res'); p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump'); } });
+    const we = G.worldEv(); $('worldEv').textContent = T('world.' + we)[0] + ' · ' + T('world.' + we)[1];
+    // objectif
+    const q = D.MAIN[S.mainQ], gl = $('goal');
+    if (q) {
+      const p = Math.min(q.n, G.Q.prog(q, S.mainP)), ok = p >= q.n;
+      gl.querySelector('.gt').textContent = T('objective') + ' ' + (S.mainQ + 1) + '/' + D.MAIN.length;
+      gl.querySelector('.gx').textContent = ok ? T('claim') + ' !' : qText(q);
+      gl.querySelector('.bar i').style.width = (p / q.n * 100) + '%';
+      const rt = T('reward') + ' : ' + rText(q.r); if (gl.querySelector('.gr').innerHTML !== rt) gl.querySelector('.gr').innerHTML = rt;
+      gl.classList.toggle('done', ok); gl.classList.remove('hidden');
+    } else gl.classList.add('hidden');
+    // combo
+    const c = G.combo, cb = $('combo');
+    cb.classList.toggle('on', c >= 3);
+    if (c >= 3) { cb.querySelector('b').textContent = T('combo') + ' ' + Math.floor(c); cb.querySelector('span').textContent = 'x' + G.comboMult().toFixed(2); }
+    // instabilité
+    const ib = $('instBar'); ib.querySelector('i').style.height = S.inst + '%'; ib.classList.toggle('hot', S.inst >= 70);
+    const vb = $('vent'), cd = (S.ventAt - now()) / 1000;
+    vb.disabled = cd > 0 || !!G.boss; vb.querySelector('span').textContent = cd > 0 ? F(T('ventCd'), { s: Math.ceil(cd) }) : T('vent'); vb.classList.toggle('urge', S.inst >= 75 && cd <= 0);
+    // bonus actifs
+    const bf = []; if (S.inst >= 70) bf.push(`<div class="chip r">${T('instHot')}</div>`);
+    if (S.speedUntil > now()) bf.push(`<div class="chip c">${ic('bolt', 'ic')}${F(T('speedOn'), { t: fmtTime((S.speedUntil - now()) / 1000) })}</div>`);
+    if (G.ev && (G.ev.type === 'eruption' || G.ev.type === 'ash')) bf.push(`<div class="chip r">${T('ev.' + G.ev.type)[1]} · ${Math.ceil(G.ev.t)}s</div>`);
+    if (G.rank() >= 1) bf.push(`<div class="chip p">${ic('souls', 'ic')}${T('ranks')[G.rank() - 1][0]}</div>`);
+    const bh = bf.join(''); if ($('buffs').innerHTML !== bh) $('buffs').innerHTML = bh;
+    $('tapHint').textContent = S.cnt.clicks < 8 ? T('tapHint') : G.boss ? T('bossTap') : '';
+    // coffre + quotidien
+    const cr = G.chestReady(), ch = $('btnChest'); ch.classList.toggle('ready', cr); $('chestTxt').textContent = cr ? T('chestReady') : fmtTime((S.chestAt - now()) / 1000);
+    $('btnDaily').classList.toggle('ready', G.dailyReady()); $('dailyDot').classList.toggle('hidden', !G.dailyReady());
+    // points rouges sur les onglets
+    G.Q.ensure();
+    const qReady = G.dailyReady() || (q && G.Q.prog(q, S.mainP) >= q.n) || [...S.dq.list.map(st => [D.DAILY_Q[st.i], st]), ...S.wq.list.map(st => [D.WEEKLY_Q[st.i], st])].some(([qq, st]) => !st.claimed && G.Q.prog(qq, st.p) >= qq.n);
+    $('dot_quests').classList.toggle('hidden', !qReady);
+    $('dot_crea').classList.toggle('hidden', !(S.crystals >= D.EGG_COST || S.eggAdAt <= now()));
+    $('dot_map').classList.toggle('hidden', !(S.zonesOpen < 8 && S.magma >= D.ZONES[S.zonesOpen].cost));
+    $('dot_soul').classList.toggle('hidden', !(G.soulsGain() >= 1 || D.TALENTS.some(t => G.tal(t.id) < t.max && S.souls >= D.talentCost(G.tal(t.id)))));
+    // boss
+    const B = G.boss, hud = $('bossHud');
+    if (B) { hud.classList.remove('hidden'); hud.querySelector('b').textContent = bossName(B.b.id); hud.querySelector('.bar i').style.width = Math.max(0, B.hp / B.max * 100) + '%'; hud.querySelector('.hp').textContent = fmt(Math.max(0, B.hp)); hud.querySelector('.tm').textContent = Math.ceil(B.t) + 's'; hud.querySelector('button').textContent = T('bossGiveUp'); }
+    else hud.classList.add('hidden');
+    $('goal').style.display = B ? 'none' : ''; $('mpsBox').style.display = B ? 'none' : '';
+    // évènement
+    if (G.ev && !$('evBanner').classList.contains('hidden')) { const e = G.ev; const i = $('evBanner').querySelector('.bar i'); if (i) i.style.width = Math.max(0, e.t / e.dur * 100) + '%'; }
+    renderPane();
+  }
+
+  /* ---------- Évènements, boss, catastrophes ---------- */
+  function eventBanner(e) {
+    const el = $('evBanner');
+    $('stage').classList.toggle('evOn', !!e);
+    if (!e) { el.classList.add('hidden'); return; }
+    const d = D.EVENTS[e.type], t = T('ev.' + e.type);
+    el.style.borderColor = d.col; el.classList.remove('hidden');
+    el.innerHTML = `<b style="color:${d.col};text-shadow:0 0 16px ${d.col}">${t[0]}</b><span>${t[1]}</span><div class="bar"><i style="width:100%;background:${d.col}"></i></div>` +
+      ((e.type === 'eruption' || e.type === 'ash') && !e.doubled && PG.rewardedOk() ? `<button class="adb" id="evX2">${ic('video')}${T('evDouble')}</button>` : '');
+    const b = $('evX2'); if (b) b.addEventListener('click', ev => { ev.stopPropagation(); G.evDouble(); });
+  }
+  function catastrophe(lost, s) {
+    const el = $('catas'); el.classList.remove('hidden');
+    el.innerHTML = `<b>${T('catas')}</b><p>${F(T('catasTxt'), { m: fmt(lost), s })}</p>` + (PG.rewardedOk() && lost > 0 ? `<button class="adb" id="catAd">${ic('video')}${T('catasAd')}</button>` : '');
+    const b = $('catAd'); if (b) b.addEventListener('click', e => { e.stopPropagation(); G.catasAd(); });
+  }
+  const closeCatas = () => $('catas').classList.add('hidden');
+  function bossStart() { $('evBanner').classList.add('hidden'); }
+  function bossEnd(win, b, got, first, canRevive) {
+    if (win) modal({ title: T('bossWin'), rc: '#ffc23a', html: `<div class="rays"><img class="hero" src="${FX.creaIcon(b.shape, b.col, 160)}" alt=""></div><p><b>${bossName(b.id)}</b></p>${first ? `<p style="color:var(--gold)">${T('bossTrophy')}</p>` : ''}${lootHtml(got)}`, buttons: [{ t: T('claim'), cls: 'gold', fn: () => G.inter('boss') }] });
+    else modal({ title: T('bossLose'), rc: '#ff3355', html: `<img class="hero" style="opacity:.6" src="${FX.creaIcon(b.shape, b.col, 160)}" alt=""><p>${bossName(b.id)}</p>`, buttons: [...(canRevive ? [{ t: T('bossRevive'), ad: true, keep: true, fn: () => G.bossRevive() }] : []), { t: T('close'), cls: 'ghost', fn: () => G.inter('boss') }] });
+  }
+  function loot(type, got, lootDef) {
+    modal({ title: T('evLoot'), rc: type === 'dragon' ? '#ff5ad2' : '#ffc23a', html: `<p>${T('ev.' + type)[0]}</p>${lootHtml(got)}`, buttons: [...(PG.rewardedOk() ? [{ t: T('evDouble'), ad: true, fn: () => G.lootDouble(lootDef) }] : []), { t: T('claim'), cls: 'gold' }] });
+  }
+
+  /* ---------- Récompenses ---------- */
+  function hatch(c, isNew) {
+    const rc = D.RARITY[c.rar].col;
+    modal({
+      title: isNew ? T('hatch') : T('dupe'), rc,
+      html: `<div class="hatchEgg eggArt"></div>`,
+      buttons: [{ t: T('ok'), cls: 'gold' }],
+      onShow: w => {
+        const acts = w.querySelector('.acts'); acts.style.visibility = 'hidden'; w.querySelector('h2').style.visibility = 'hidden';
+        Snd.play('warn', 0.4, 1.4);
+        setTimeout(() => {
+          const e = w.querySelector('.hatchEgg'); if (!e) return;
+          e.outerHTML = `<div class="rays"><img class="hero" src="${FX.creaIcon(c.shape, c.col, 160)}" alt=""></div><p style="font:900 18px var(--fh)">${creaName(c.id)}</p><p style="font:900 12px var(--fn);color:${rc};letter-spacing:2px">${T('rar')[c.rar]}</p><p>${F(T('bonus.' + c.bonus), { v: (c.v * 100).toFixed(0) })}</p>`;
+          acts.style.visibility = ''; w.querySelector('h2').style.visibility = '';
+          Snd.play(c.rar >= 2 ? 'record' : 'level', 0.8); buzz(c.rar >= 2 ? [40, 30, 80] : 20); FX.flash(rc);
+        }, 900);
+      },
+    });
+  }
+  function forged(a) { modal({ title: T('forged'), rc: '#ffc23a', html: `<div class="rays"><svg style="width:120px;height:120px;color:#ffc23a;filter:drop-shadow(0 0 20px #ffc23a)"><use href="#i-gem"/></svg></div><p style="font:900 18px var(--fh)">${T('art.' + a.id)[0]}</p><p>${T('art.' + a.id)[1]}</p>` }); }
+  function chest(got, r, k) {
+    modal({ title: T('chestOpen'), rc: '#ffc23a', html: `<div class="rays"><svg style="width:110px;height:110px"><use href="#i-chest"/></svg></div>${lootHtml(got)}`, buttons: [...(PG.rewardedOk() ? [{ t: T('chestAd'), ad: true, fn: () => G.chestDouble(r, k) }] : []), { t: T('claim'), cls: 'gold' }] });
+  }
+  function offline(gain, secs, big) {
+    if (big) modal({ title: T('off24'), rc: '#ff5ad2', html: `<p>${T('off24Txt')}</p><div class="rays"><svg style="width:100px;height:100px"><use href="#i-chest"/></svg></div>`, buttons: [{ t: T('claim'), cls: 'pink', fn: () => G.return24() }] });
+    if (gain > 0) modal({ title: T('offT'), html: `<p>${F(T('offTxt'), { t: fmtTime(secs) })}</p><div class="loot"><span>${ic('magma')}+${fmt(gain)}</span></div>`, buttons: [...(PG.rewardedOk() ? [{ t: T('offAd'), ad: true, keep: true, fn: () => G.offCollect(gain, true) }] : []), { t: T('offOk'), cls: 'gold', keep: true, fn: () => G.offCollect(gain, false) }] });
+  }
+  function achToast(list) { const [nm] = achName(list[0]); toast(`${ic('trophy')}<span>${F(T('achNew'), { n: nm })}${list.length > 1 ? ` <small style="color:var(--gold)">+${list.length - 1}</small>` : ''}</span>`, 'achT'); }
+
+  /* ---------- Réglages ---------- */
+  function settings() {
+    modal({
+      title: T('settings'),
+      html: `<div class="vol"><span>${T('vol')}</span><input type="range" min="0" max="1" step="0.05" id="volS" value="${S.vol.s}"></div>
+        <div class="vol"><span>${T('music')}</span><input type="range" min="0" max="1" step="0.05" id="volM" value="${S.vol.m}"></div>
+        <div class="vol"><span>${T('mute')}</span><input type="checkbox" id="muteC" ${S.muted ? 'checked' : ''} style="width:22px;height:22px;accent-color:#ff7a1a"></div>
+        <h3 style="font:900 13px var(--fh);margin:12px 0 6px;color:#ffcf9a">${T('save')}</h3>
+        <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap"><button class="btn ghost" id="bExp">${T('export')}</button><button class="btn ghost" id="bImp">${T('import')}</button><button class="btn ghost" id="bRst" style="color:var(--red)">${T('reset')}</button></div>
+        <textarea id="saveBox" class="hidden" spellcheck="false"></textarea><p id="saveMsg" style="font-size:13px;color:var(--dim)"></p><p style="font-size:12px;color:var(--dim);margin-top:10px">${T('credits')}</p>`,
+      buttons: [{ t: T('close'), cls: 'ghost' }],
+      onShow: w => {
+        const sv = () => { S.vol.s = +w.querySelector('#volS').value; S.vol.m = +w.querySelector('#volM').value; Snd.setVol(S.vol.s, S.vol.m); save(); };
+        w.querySelector('#volS').addEventListener('input', sv); w.querySelector('#volM').addEventListener('input', sv);
+        w.querySelector('#volS').addEventListener('change', () => Snd.play('coin', 0.7));
+        w.querySelector('#muteC').addEventListener('change', e => { S.muted = e.target.checked; Snd.setMuted(S.muted); save(); });
+        const box = w.querySelector('#saveBox'), msg = w.querySelector('#saveMsg');
+        w.querySelector('#bExp').addEventListener('click', () => { box.classList.remove('hidden'); box.value = exportSave(); box.select(); msg.textContent = T('exported'); });
+        w.querySelector('#bImp').addEventListener('click', () => {
+          if (box.classList.contains('hidden') || !box.value.trim()) { box.classList.remove('hidden'); box.value = ''; msg.textContent = T('importHint'); return; }
+          if (importSave(box.value)) { msg.textContent = T('importOk'); FX.setZone(); dirty(); } else msg.textContent = T('importBad');
+        });
+        w.querySelector('#bRst').addEventListener('click', () => { closeModal(); modal({ title: T('resetT'), html: `<p>${T('resetTxt')}</p>`, buttons: [{ t: T('resetYes'), cls: '', fn: () => { S = fresh(); S.chestAt = now(); save(); FX.setZone(); dirty(); } }, { t: T('cancel'), cls: 'ghost' }] }); });
+      },
+    });
+  }
+
+  function dirty() { dirtyF = true; Object.keys(last).forEach(k => { last[k] = ''; }); achHtmlKey = ''; }
+  return { build, update, toast, rewardFx, rewardTxt, modal, closeModal, eventBanner, catastrophe, closeCatas, bossStart, bossEnd, loot, hatch, forged, chest, offline, achToast, dirty, setTab, get tab() { return tab; } };
+})();
+/* Raccourci utilisé par la couche Playgama */
+const toast = (m, k) => UI.toast(m, k);

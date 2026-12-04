@@ -1,47 +1,23 @@
 {
     "advertisement": {
         "interstitial": {
-            "placementFallback": "reset",
+            "placementFallback": "rebirth",
             "placements": [
-                {
-                    "id": "reset"
-                },
-                {
-                    "id": "welcome_back"
-                },
-                {
-                    "id": "floor_unlock"
-                },
-                {
-                    "id": "travel"
-                }
+                { "id": "rebirth" },
+                { "id": "boss" }
             ]
         },
         "rewarded": {
-            "preloadOnStart": "boost",
-            "placementFallback": "boost",
+            "preloadOnStart": "speed_x2",
+            "placementFallback": "speed_x2",
             "placements": [
-                {
-                    "id": "boost"
-                },
-                {
-                    "id": "rush"
-                },
-                {
-                    "id": "cabin_xl"
-                },
-                {
-                    "id": "big_carts"
-                },
-                {
-                    "id": "coffee"
-                },
-                {
-                    "id": "upgrade"
-                },
-                {
-                    "id": "offline_x2"
-                }
+                { "id": "speed_x2" },
+                { "id": "free_egg" },
+                { "id": "chest_x2" },
+                { "id": "offline_x2" },
+                { "id": "event_x2" },
+                { "id": "loot_x2" },
+                { "id": "revive" }
             ]
         }
     }

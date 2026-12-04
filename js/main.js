@@ -1,0 +1,46 @@
+'use strict';
+/* =========================================================
+   DÉMARRAGE + BOUCLE (60 FPS : logique, rendu canvas, HUD à 10 Hz)
+   Ordre imposé par Playgama : SDK initialisé → jeu lancé → 100 % → game_ready
+   ========================================================= */
+let paused = false, lastFrame = performance.now(), uiT = 0;
+function frame(t) {
+  requestAnimationFrame(frame);
+  let dt = (t - lastFrame) / 1000; lastFrame = t; if (dt > 0.1) dt = 0.1; if (dt < 0) dt = 0;
+  if (paused) return;
+  G.tick(dt); Snd.tick(dt); FX.draw(dt);
+  uiT += dt; if (uiT > 0.1) { uiT = 0; UI.update(); }
+}
+function start() {
+  LANG = PG.language().toLowerCase().slice(0, 2) === 'fr' ? 'fr' : 'en'; document.documentElement.lang = LANG;
+  const sv = PG.store.get(SAVE_KEY, null); const loaded = sv && loadSave(sv);
+  if (!loaded) { S.chestAt = now(); }                       // premier coffre disponible tout de suite
+  Snd.setMuted(!!S.muted); Snd.setVol(S.vol.s, S.vol.m);
+  FX.init($('scene')); UI.build(); G.Q.ensure();
+  window.addEventListener('resize', () => FX.resize());
+  if ('ResizeObserver' in window) new ResizeObserver(() => FX.resize()).observe($('stage'));
+  // Entrées : toucher la scène (multi-touch : chaque doigt compte)
+  const cv = $('scene');
+  cv.addEventListener('pointerdown', e => {
+    e.preventDefault(); Snd.init(); Snd.startMusic();
+    const r = cv.getBoundingClientRect(); G.pointer(e.clientX - r.left, e.clientY - r.top);
+  });
+  window.addEventListener('pointerdown', () => { Snd.init(); Snd.startMusic(); }, { once: true });
+  window.addEventListener('contextmenu', e => e.preventDefault());
+  // Pause et son imposés par la plateforme
+  PG.onPause(p => { paused = p; lastFrame = performance.now(); if (p) save(); });
+  PG.onAudio(on => Snd.setPlat(on)); Snd.setPlat(PG.audioAllowed);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else lastFrame = performance.now(); });
+  window.addEventListener('pagehide', save);
+  UI.update();
+  if (loaded) G.offline(); else UI.toast(T('welcome'), 'gold');
+  S.last = now(); save();
+  requestAnimationFrame(frame);
+}
+(function boot() {
+  PG.progress(10);
+  Promise.race([PG.init(), new Promise(r => setTimeout(() => r(false), 8000))]).catch(() => false).then(() => {
+    PG.progress(70); start(); PG.progress(100);
+    document.documentElement.classList.remove('pg-boot'); PG.gameReady();
+  });
+})();
