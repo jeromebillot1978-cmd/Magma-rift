@@ -29,6 +29,7 @@ function start() {
   window.addEventListener('contextmenu', e => e.preventDefault());
   // Pause et son imposés par la plateforme
   PG.onPause(p => { paused = p; lastFrame = performance.now(); if (p) save(); });
+  document.addEventListener('visibilitychange', () => (document.hidden ? CG.gameplayStop() : !R.dead && CG.gameplayStart()));
   PG.onAudio(on => Snd.setPlat(on)); Snd.setPlat(PG.audioAllowed);
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else lastFrame = performance.now(); });
   window.addEventListener('pagehide', save);
@@ -39,8 +40,10 @@ function start() {
 }
 (function boot() {
   PG.progress(10);
-  Promise.race([PG.init(), new Promise(r => setTimeout(() => r(false), 8000))]).catch(() => false).then(() => {
-    PG.progress(70); start(); PG.progress(100);
-    document.documentElement.classList.remove('pg-boot'); PG.gameReady();
+  Promise.race([PG.init(), new Promise(r => setTimeout(() => r(false), 8000))]).catch(() => false)
+    .then(ok => (ok ? true : Promise.race([CG.init(), new Promise(r => setTimeout(() => r(false), 6000))]).catch(() => false)))
+    .then(() => {
+    CG.loadingStart(); PG.progress(70); start(); PG.progress(100);
+    document.documentElement.classList.remove('pg-boot'); PG.gameReady(); CG.loadingStop(); CG.gameplayStart();
   });
 })();

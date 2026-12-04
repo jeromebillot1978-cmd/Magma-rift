@@ -16,7 +16,7 @@ const UI = (() => {
     box.appendChild(el); while (box.children.length > 4) box.firstChild.remove();
     setTimeout(() => el.remove(), 3100);
   }
-  const rewardTxt = got => Object.entries(got || {}).filter(([k, v]) => v && D.RES.includes(k)).map(([k, v]) => `<span style="display:inline-flex;align-items:center;gap:3px;margin:0 4px">${ic(k)} +${fmt(v)}</span>`).join('');
+  const rewardTxt = got => Object.entries(got || {}).filter(([k, v]) => v && (D.RES.includes(k) || k === 'xp')).map(([k, v]) => `<span style="display:inline-flex;align-items:center;gap:3px;margin:0 4px">${k === 'xp' ? '<b style="color:var(--green)">XP</b>' : ic(k)} +${fmt(v)}</span>`).join('');
   function rewardFx(got) { const t = rewardTxt(got); if (t) toast(t, 'gold'); FX.burst(FX.coreX(), FX.coreY() - 40, 40, '#ffc23a', 400); }
 
   /* ---------- Fenêtres (file d'attente) ---------- */
@@ -53,8 +53,8 @@ const UI = (() => {
   /* ---------- Construction ---------- */
   function build() {
     $('resList').innerHTML = RES_SHOW.map(r => `<div class="res" id="r_${r}" title="${T('res.' + r)}">${ic(r)}<div><b id="v_${r}">0</b><small>${T('res.' + r)}</small></div></div>`).join('');
-    const tabs = [['tools', 'pick'], ['crea', 'egg'], ['map', 'map'], ['soul', 'phoenix'], ['quests', 'scroll'], ['ach', 'trophy']];
-    $('tabs').innerHTML = tabs.map(([k, i]) => `<button class="tab${k === tab ? ' on' : ''}" data-tab="${k}">${ic(i)}<span>${T('tabs.' + k)}</span><span class="dot hidden" id="dot_${k}"></span></button>`).join('');
+    const tabs = [['tools', 'pick'], ['crea', 'egg'], ['dex', 'skull'], ['map', 'map'], ['soul', 'phoenix'], ['quests', 'scroll'], ['ach', 'trophy']];
+    $('tabs').innerHTML = tabs.map(([k, i]) => `<button class="tab${k === tab ? ' on' : ''}" data-tab="${k}">${ic(i)}<span>${T('tabsS.' + k)}</span><span class="dot hidden" id="dot_${k}"></span></button>`).join('');
     $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); });
     $('panel').addEventListener('click', onPanel);
     $('panel').addEventListener('pointerdown', () => { holding = true; });
@@ -66,6 +66,9 @@ const UI = (() => {
     $('btnChest').addEventListener('click', () => G.openChest());
     $('btnSet').addEventListener('click', settings);
     $('bossHud').querySelector('button').addEventListener('click', () => G.bossGiveUp());
+    $('pLvL').textContent = T('lvShortP');
+    $('dRes').addEventListener('click', () => R.respawn(false));
+    $('dAd').addEventListener('click', () => R.respawn(true));
   }
   function setTab(k) {
     tab = k; document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === k));
@@ -232,11 +235,34 @@ const UI = (() => {
       h += `<div class="ach${on ? ' on' : ''}" title="${on || !a.hid ? nm + ' — ' + ds : T('hidden')}">${ic(on ? 'trophy' : a.hid ? 'lock' : 'star')}</div>`;
     });
     h += `</div><h3>${ic('scroll')}${T('statsT')}</h3><div class="glass stats">` +
-      [['clicks', S.cnt.clicks], ['earnAll', S.cnt.earnAll], ['crits', S.cnt.crits], ['eggs', S.cnt.eggs], ['bosses', S.cnt.bosses], ['events', S.cnt.events], ['prestiges', S.prestiges], ['bestCombo', S.cnt.bestCombo]]
+      [['level', S.pl.lv], ['kills', S.cnt.kills], ['deaths', S.cnt.deaths], ['clicks', S.cnt.clicks], ['earnAll', S.cnt.earnAll], ['crits', S.cnt.crits], ['eggs', S.cnt.eggs], ['bosses', S.cnt.bosses], ['events', S.cnt.events], ['prestiges', S.prestiges], ['bestCombo', S.cnt.bestCombo]]
         .map(([k, v]) => `<span>${T('st.' + k)}</span><b>${fmt(v)}</b>`).join('') + `<span>${T('st.play')}</span><b>${fmtTime(S.cnt.play)}</b></div>`;
     return h;
   }
-  const PANES = { tools: paneTools, crea: paneCrea, map: paneMap, soul: paneSoul, quests: paneQuests, ach: paneAch };
+  function paneDex() {
+    const n = R.dexN();
+    let h = `<h3>${ic('skull')}${F(T('dexT'), { a: n, b: D.DEX.length })}<span class="sub">+${n} %</span></h3><p class="note">${T('dexTxt')}</p>
+      <div class="glass stats" style="margin-bottom:8px"><span>${T('st.level')}</span><b>${S.pl.lv}</b><span>${F(T('atkL'), { a: fmt(R.atk()), h: fmt(R.maxHp()) })}</span><b></b><span>${T('st.kills')}</span><b>${fmt(S.cnt.kills)}</b><span>${T('st.deaths')}</span><b>${fmt(S.cnt.deaths)}</b></div>`;
+    D.ZONES.forEach((z, zi) => {
+      if (zi >= S.zonesOpen && !D.MONSTERS.some(m => S.dex[m.id + '@' + zi])) return;
+      h += `<h3 style="color:${z.lava}">${ic('map')}${T('zones.' + z.id)[0]}<span class="sub">${R.tier(zi) ? 'Tier ' + R.tier(zi) : ''}</span></h3><div class="dex">`;
+      D.MONSTERS.forEach(m => {
+        const e = S.dex[m.id + '@' + zi], rc = D.RARITY[m.rar].col;
+        if (!e) { h += `<div class="dx no"><img src="${FX.creaIcon(m.shape, m.col, 80, true)}" alt=""><b>${T('notFound')}</b><div class="rr" style="color:${rc}">${T('rar')[m.rar]}</div></div>`; return; }
+        const st = R.stats(m, zi);
+        h += `<div class="dx" style="border-color:${rc}66"><img src="${FX.creaIcon(m.shape, m.col, 80)}" alt=""><b>${T('mon.' + m.id)}</b><div class="rr" style="color:${rc}">${T('rar')[m.rar]}</div>
+          <div class="sts"><span>${T('sHp')}</span>${fmt(st.hp)}<span>${T('sDmg')}</span>${fmt(st.dmg)}<span>${T('sXp')}</span>${fmt(st.xp)}<span>${T('sKills')}</span>${fmt(e.k)}<span>${T('sBest')}</span>${fmt(e.best || 0)}</div></div>`;
+      });
+      h += `</div>`;
+    });
+    h += `<h3>${ic('skull')}${T('dexBoss')}</h3><div class="dex">` + D.BOSSES.map(b => {
+      const e = S.dex[b.id];
+      return e ? `<div class="dx" style="border-color:${b.col}88"><img src="${FX.creaIcon(b.shape, b.col, 80)}" alt=""><b>${bossName(b.id)}</b><div class="sts"><span>${T('sHp')}</span>${fmt(b.hp)}<span>${T('sKills')}</span>${fmt(e.k)}</div></div>`
+        : `<div class="dx no"><img src="${FX.creaIcon(b.shape, b.col, 80, true)}" alt=""><b>${T('notFound')}</b></div>`;
+    }).join('') + `</div>`;
+    return h;
+  }
+  const PANES = { dex: paneDex, tools: paneTools, crea: paneCrea, map: paneMap, soul: paneSoul, quests: paneQuests, ach: paneAch };
   function renderPane() { setHtml(tab, PANES[tab]()); }
 
   /* ---------- HUD (10 fois par seconde) ---------- */
@@ -284,6 +310,12 @@ const UI = (() => {
     $('dot_crea').classList.toggle('hidden', !(S.crystals >= D.EGG_COST || S.eggAdAt <= now()));
     $('dot_map').classList.toggle('hidden', !(S.zonesOpen < 8 && S.magma >= D.ZONES[S.zonesOpen].cost));
     $('dot_soul').classList.toggle('hidden', !(G.soulsGain() >= 1 || D.TALENTS.some(t => G.tal(t.id) < t.max && S.souls >= D.talentCost(G.tal(t.id)))));
+    // joueur : niveau, vie, expérience
+    const mh = R.maxHp(), hpk = Math.max(0, S.pl.hp / mh), xn = R.xpNext();
+    $('pLv').textContent = S.pl.lv;
+    const pl = $('player'); pl.querySelector('.hpb i').style.width = (hpk * 100) + '%'; pl.querySelector('.hpb span').textContent = `${T('hpL')} ${fmt(Math.max(0, S.pl.hp))}/${fmt(mh)}`;
+    pl.querySelector('.xpb i').style.width = (S.pl.xp / xn * 100) + '%'; pl.querySelector('.xpb span').textContent = `${T('xpL')} ${fmt(S.pl.xp)}/${fmt(xn)}`;
+    pl.classList.toggle('low', hpk < 0.25);
     // boss
     const B = G.boss, hud = $('bossHud');
     if (B) { hud.classList.remove('hidden'); hud.querySelector('b').textContent = bossName(B.b.id); hud.querySelector('.bar i').style.width = Math.max(0, B.hp / B.max * 100) + '%'; hud.querySelector('.hp').textContent = fmt(Math.max(0, B.hp)); hud.querySelector('.tm').textContent = Math.ceil(B.t) + 's'; hud.querySelector('button').textContent = T('bossGiveUp'); }
@@ -376,8 +408,21 @@ const UI = (() => {
     });
   }
 
+  function death(why) {
+    const [k, mid] = why.split(':');
+    $('dTitle').textContent = T('death');
+    $('dCause').textContent = F(T('deathCause.' + k), { m: mid ? T('mon.' + mid) : '' });
+    $('dStats').textContent = F(T('deathStats'), { l: S.pl.lv, k: fmt(S.cnt.kills), d: S.cnt.deaths });
+    $('dRes').textContent = T('respawn'); $('dAd').innerHTML = `${ic('video')}${T('reviveAd')}`; $('dAd').classList.toggle('hidden', !PG.rewardedOk());
+    $('death').classList.remove('hidden');
+  }
+  const closeDeath = () => $('death').classList.add('hidden');
+  function levelUp(n) {
+    toast(`${ic('star')} ${F(T('levelUpTxt'), { n })}`, 'gold');
+    const pl = $('player'); pl.classList.remove('lvup'); void pl.offsetWidth; pl.classList.add('lvup');
+  }
   function dirty() { dirtyF = true; Object.keys(last).forEach(k => { last[k] = ''; }); achHtmlKey = ''; }
-  return { build, update, toast, rewardFx, rewardTxt, modal, closeModal, eventBanner, catastrophe, closeCatas, bossStart, bossEnd, loot, hatch, forged, chest, offline, achToast, dirty, setTab, get tab() { return tab; } };
+  return { death, closeDeath, levelUp, build, update, toast, rewardFx, rewardTxt, modal, closeModal, eventBanner, catastrophe, closeCatas, bossStart, bossEnd, loot, hatch, forged, chest, offline, achToast, dirty, setTab, get tab() { return tab; } };
 })();
 /* Raccourci utilisé par la couche Playgama */
 const toast = (m, k) => UI.toast(m, k);

@@ -136,12 +136,12 @@ D.MAIN = [
 D.DAILY_Q = [
   { t: 'clicks', n: 400, r: { crystals: 15 } }, { t: 'earnT', n: 900, r: { crystals: 15 } }, { t: 'event', n: 2, r: { embers: 60 } },
   { t: 'egg', n: 2, r: { embers: 50 } }, { t: 'boss', n: 1, r: { crystals: 25 } }, { t: 'combo', n: 40, r: { crystals: 15 } },
-  { t: 'chest', n: 1, r: { embers: 50 } }, { t: 'vent', n: 4, r: { crystals: 12 } }, { t: 'levels', n: 25, r: { crystals: 20 } },
+  { t: 'chest', n: 1, r: { embers: 50 } }, { t: 'kill', n: 8, r: { crystals: 15, embers: 30 } }, { t: 'levels', n: 25, r: { crystals: 20 } },
   { t: 'crit', n: 60, r: { embers: 60 } }, { t: 'zevent', n: 2, r: { crystals: 20 } }, { t: 'play', n: 600, r: { crystals: 25 } },
 ];
 D.WEEKLY_Q = [
   { t: 'clicks', n: 6000, r: { crystals: 120, souls: 2 } }, { t: 'egg', n: 10, r: { embers: 400 } }, { t: 'boss', n: 6, r: { obsidian: 80, runes: 40 } },
-  { t: 'event', n: 15, r: { crystals: 150 } }, { t: 'chest', n: 7, r: { crystals: 120, embers: 200 } }, { t: 'combo', n: 100, r: { souls: 3 } },
+  { t: 'kill', n: 80, r: { crystals: 150, runes: 20 } }, { t: 'chest', n: 7, r: { crystals: 120, embers: 200 } }, { t: 'combo', n: 100, r: { souls: 3 } },
   { t: 'crit', n: 800, r: { obsidian: 60, crystals: 80 } }, { t: 'prestige', n: 1, r: { souls: 5 } },
 ];
 
@@ -163,3 +163,22 @@ D.ACH = (() => {
   [1, 5, 13].forEach(n => add('artifact', '', n));                                                                 // 3
   return A;
 })();
+
+/* =========================================================
+   IDLE RPG : joueur, monstres sauvages, magmadex
+   ========================================================= */
+D.PLAYER = { hp: 100, hpGrowth: 1.1, atk: 6, atkGrowth: 1.12, regen: 0.03, xpBase: 40, xpGrowth: 1.22 };
+D.xpNext = lv => Math.floor(D.PLAYER.xpBase * Math.pow(D.PLAYER.xpGrowth, lv - 1));
+// rar : 0 commun, 1 rare, 2 épique, 3 légendaire · minZ : zone minimale d'apparition
+D.MONSTERS = [
+  { id: 'sala', rar: 0, hp: 30, dmg: 4, xp: 8, w: 60, minZ: 0, shape: 'salamander', col: '#ff8a2a', loot: { embers: 4, msec: 10 } },
+  { id: 'golem', rar: 1, hp: 120, dmg: 9, xp: 25, w: 28, minZ: 0, shape: 'golem', col: '#ff6a00', loot: { embers: 10, obsidian: 2, msec: 25 } },
+  { id: 'worm', rar: 2, hp: 300, dmg: 16, xp: 60, w: 10, minZ: 1, shape: 'worm', col: '#ffaa00', loot: { crystals: 4, embers: 20, msec: 50 } },
+  { id: 'dragon', rar: 3, hp: 900, dmg: 30, xp: 180, w: 2, minZ: 2, shape: 'dragon', col: '#ff2a00', loot: { crystals: 12, runes: 4, msec: 120 } },
+];
+D.MON_HP_Z = 2.2; D.MON_DMG_Z = 1.7; D.MON_XP_Z = 1.6; D.MON_LOOT_Z = 1.5;
+D.MON_TIER_KILLS = 25; D.MON_TIER_HP = 1.15; D.MON_TIER_DMG = 1.08;   // progression infinie : chaque palier de 25 victoires renforce la zone
+D.MON_ATK_EVERY = 1.6; D.MON_SPAWN = [14, 26];
+D.DEX = [...D.ZONES.flatMap((z, zi) => D.MONSTERS.map(m => ({ key: m.id + '@' + zi, m: m.id, z: zi }))), ...D.BOSSES.map(b => ({ key: b.id, boss: b.id }))];
+D.DEX_ATK = 0.01;
+D.DEATH_LOSS = 0.1;

@@ -25,15 +25,17 @@ const PG = (() => {
     return true;
   }
   const store = {
-    get: (k, d) => (k in cache ? cache[k] : d),
+    get: (k, d) => { if (!(k in cache) && window.CG && CG.ready) { const v = CG.load(k); if (v != null) cache[k] = v; } return k in cache ? cache[k] : d; },
     set(k, v) { v = String(v); if (cache[k] === v) return; cache[k] = v; dirty.add(k); clearTimeout(flushT); flushT = setTimeout(flush, 1500); },
   };
   function flush() {
-    clearTimeout(flushT); if (!dirty.size || !ready) { dirty.clear(); return; }
+    clearTimeout(flushT); if (dirty.size && !ready && window.CG && CG.ready) { dirty.forEach(k => CG.save(k, cache[k])); dirty.clear(); return; }
+    if (!dirty.size || !ready) { dirty.clear(); return; }
     const ks = [...dirty]; dirty.clear();
     try { B().storage.set(ks, ks.map(k => cache[k])).catch(() => {}); } catch (e) {}
   }
   function interstitial(pl) {
+    if (!ready && window.CG && CG.ready) return CG.midgame();
     return new Promise(res => {
       if (!ready || !B().advertisement.isInterstitialSupported) { res(false); return; }
       const b = B(); let done = false, opened = false;
@@ -44,11 +46,12 @@ const PG = (() => {
     });
   }
   // Hors Playgama (aperçu local, sans Bridge) : mode test, la pub est simulée pour pouvoir essayer les boutons
-  const testMode = () => { if (!ready) return true; try { return B().platform.id === 'mock'; } catch (e) { return false; } };
+  const testMode = () => { if (!ready) return !(window.CG && CG.ready); try { return B().platform.id === 'mock'; } catch (e) { return false; } };
   const rewardedOk = () => { if (testMode()) return true; try { return !!B().advertisement.isRewardedSupported; } catch (e) { return false; } };
   /** Récompense uniquement à l'état « rewarded ». Résout 'rewarded' | 'skipped' | 'failed' (jamais bloquée : 4 s sans ouverture = failed) */
   let rwBusy = false;
   function rewarded(pl) {
+    if (!ready && window.CG && CG.ready) return CG.rewarded(pl);
     return new Promise(res => {
       if (testMode()) { if (rwBusy) { res('failed'); return; } rwBusy = true; setTimeout(() => { rwBusy = false; try { toast(T('adTest')); } catch (e) {} res('rewarded'); }, 700); return; }
       if (!rewardedOk() || rwBusy) { res('failed'); return; }

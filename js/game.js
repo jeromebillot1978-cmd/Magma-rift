@@ -18,13 +18,13 @@ const G = (() => {
   function prodMult() {
     return Math.pow(D.ZONE_MULT, S.zonesOpen - 1) * (1 + D.SOUL_PROD * S.soulsLife) * (1 + 0.01 * achN()) * (1 + D.BOSS_TROPHY * trophies())
       * (1 + creaB('prod') + creaB('dragon')) * (1 + creaB('all')) * (1 + artV('prod')) * (1 + D.TALENTS[0].v * tal('speed'))
-      * (rank() >= 5 ? 3 : 1) * (worldEv() === 'lavatide' ? 1.5 : 1);
+      * (rank() >= 5 ? 3 : 1) * (worldEv() === 'lavatide' ? 1.5 : 1) * R.levelMult();
   }
   let halted = 0;                                   // catastrophe : production stoppée (s)
   const fusion = () => S.inst >= 70;
   const evOn = k => ev && ev.type === k && ev.t > 0;
   function tempMult() {
-    if (halted > 0) return 0;
+    if (halted > 0 || R.dead) return 0;
     return (evOn('eruption') ? 5 : 1) * (S.speedUntil > now() ? 2 : 1) * (fusion() ? 1.5 : 1);
   }
   const toolMps = t => t.mps * lvl(t.id) * Math.pow(2, msCount(lvl(t.id)));
@@ -54,6 +54,7 @@ const G = (() => {
       if (k === 'msec') { const m = Math.max(50, mpsStable() * r.msec) * mult; earn(m); out.magma = (out.magma || 0) + m; continue; }
       if (k === 'magma') { earn(r.magma * mult); out.magma = (out.magma || 0) + r.magma * mult; continue; }
       if (k === 'egg') { for (let i = 0; i < r.egg * mult; i++) hatch(false, 1); out.egg = r.egg * mult; continue; }
+      if (k === 'xp') { R.gainXp(r.xp * mult); out.xp = r.xp * mult; continue; }
       if (k === 'artifact') { for (let i = 0; i < r.artifact; i++) forge(true); out.artifact = r.artifact; continue; }
       const v = Math.round(r[k] * mult); S[k] += v; out[k] = v;
       if (k === 'souls') S.soulsLife += v;
@@ -80,7 +81,7 @@ const G = (() => {
       // instabilité : chaque frappe chauffe le volcan
       if (!auto && halted <= 0) addInst(0.6 * D.ZONES[S.zone].inst);
     }
-    S.cnt.clicks++; Q.add('clicks', 1);
+    S.cnt.clicks++; Q.add('clicks', 1); if (!auto) R.gainXp(0.25);
     if (crit) { S.cnt.crits++; Q.add('crit', 1); S.embers += mega ? 5 : 1; buzz(mega ? 40 : 12); }
     // butin d'exploration (ressource unique de la zone + cristaux)
     const z = D.ZONES[S.zone];
@@ -107,11 +108,11 @@ const G = (() => {
   function vent() {
     if (now() < S.ventAt || boss) return;
     S.inst = Math.max(0, S.inst - 60); S.ventAt = now() + 20e3; S.cnt.vents++; Q.add('vent', 1);
-    FX.vent(); Snd.play('blue', 0.5, 0.8); buzz(20);
+    FX.vent(); Snd.play('blue', 0.5, 0.8); buzz(20); R.shield(3);
   }
   function catastrophe() {
     catasLost = S.magma * 0.15; S.magma -= catasLost; halted = 10; S.inst = 30; catasAdDone = false;
-    S.cnt.catas++; combo = 0;
+    S.cnt.catas++; combo = 0; R.damage(R.maxHp() * 0.35, 'catas');
     FX.catastrophe(); Snd.play('penalty', 0.8, 0.7); Snd.play('hit', 0.9, 0.6); buzz([120, 60, 160]);
     UI.catastrophe(catasLost, halted);
   }
@@ -180,7 +181,7 @@ const G = (() => {
   function bossStart(id) {
     const b = D.BOSSES.find(x => x.id === id); if (!b || boss || bossReady(b) !== 'ok') return;
     boss = { b, hp: b.hp, max: b.hp, t: D.BOSS_TIME, revived: false, hitT: 0 };
-    S.bossAt[b.id] = now(); combo = 0;
+    S.bossAt[b.id] = now(); combo = 0; R.clear(); if (!S.dex[b.id]) S.dex[b.id] = { k: 0, seen: now(), best: 0 };
     FX.bossIn(b); UI.bossStart(boss); Snd.play('warn', 0.8, 0.7); Snd.play('hit', 0.8, 0.5); buzz(80);
   }
   function bossHit(v, crit, px, py) {
@@ -191,7 +192,7 @@ const G = (() => {
     const b = boss.b, first = !S.bossWin[b.id]; boss = null;
     const r = Object.assign({}, b.reward); if (!first) for (const k in r) r[k] = Math.ceil(r[k] / 2);
     r.msec = (first ? 180 : 60);
-    const got = give(r); S.bossWin[b.id] = 1; S.cnt.bosses++; Q.add('boss', 1);
+    const got = give(r); S.bossWin[b.id] = 1; S.cnt.bosses++; Q.add('boss', 1); S.dex[b.id].k++; R.gainXp(120 * (b.world ? 20 : b.zone + 1)); if (window.CG) CG.happytime();
     FX.bossOut(true); Snd.play('record', 0.9); buzz([60, 40, 120]);
     UI.bossEnd(true, b, got, first); bossEndT = now();
   }
@@ -260,10 +261,10 @@ const G = (() => {
   function unlockZone(i) {
     if (i !== S.zonesOpen || i >= D.ZONES.length) return;
     const c = D.ZONES[i].cost; if (S.magma < c) return;
-    S.magma -= c; S.zonesOpen++; S.zone = i; FX.setZone(); Snd.play('record', 0.8); buzz([30, 30, 60]);
+    S.magma -= c; S.zonesOpen++; S.zone = i; FX.setZone(); R.clear(); Snd.play('record', 0.8); buzz([30, 30, 60]);
     UI.toast(F(T('zoneNew'), { z: T('zones.' + D.ZONES[i].id)[0] }), 'gold');
   }
-  function travel(i) { if (i < S.zonesOpen && i !== S.zone && !boss) { S.zone = i; FX.setZone(); Snd.play('blue', 0.6); } }
+  function travel(i) { if (i < S.zonesOpen && i !== S.zone && !boss) { S.zone = i; FX.setZone(); R.clear(); Snd.play('blue', 0.6); } }
 
   /* ---------- Couche 5 : prestige ---------- */
   const soulsGain = () => Math.floor(D.soulsFor(S.runEarn) * (1 + artV('souls')) * (rank() >= 4 ? 1.5 : 1));
@@ -302,13 +303,13 @@ const G = (() => {
     const done = (q, st) => prog(q, st.p) >= q.n;
     function claimMain() {
       const q = D.MAIN[S.mainQ]; if (!q || !done(q, { p: S.mainP })) return;
-      const got = give(q.r); S.mainQ++; S.mainP = 0;
+      const got = give(Object.assign({ xp: 15 * (S.mainQ + 1) }, q.r)); S.mainQ++; S.mainP = 0;
       Snd.play('coin', 0.8, 1.2); Snd.play('level', 0.5); buzz(25); UI.rewardFx(got);
     }
     function claim(scope, k) {
       const box = scope === 'd' ? S.dq : S.wq, st = box.list[k], q = (scope === 'd' ? D.DAILY_Q : D.WEEKLY_Q)[st.i];
       if (st.claimed || !done(q, st)) return;
-      st.claimed = true; const got = give(q.r); Snd.play('coin', 0.8, 1.1); buzz(25); UI.rewardFx(got);
+      st.claimed = true; const got = give(Object.assign({ xp: (scope === 'd' ? 40 : 150) * Math.max(1, S.pl.lv / 3) }, q.r)); Snd.play('coin', 0.8, 1.1); buzz(25); UI.rewardFx(got);
     }
     return { ensure, add, max, prog, done, claimMain, claim };
   })();
@@ -368,9 +369,9 @@ const G = (() => {
   /* ---------- Pubs (jamais obligatoires, toujours récompensées) ---------- */
   let adBusy = false, interAt = 0;
   function ad(pl, onReward) {
-    if (adBusy) return; adBusy = true; Snd.setAd(false);
+    if (adBusy) return; adBusy = true; Snd.setAd(false); CG.gameplayStop();
     PG.rewarded(pl).then(r => {
-      adBusy = false; Snd.setAd(true);
+      adBusy = false; Snd.setAd(true); if (!R.dead) CG.gameplayStart();
       if (r === 'rewarded') { onReward(); save(); } else UI.toast(r === 'failed' ? T('adNoFill') : T('adNone'), 'bad');
       UI.dirty();
     });
@@ -384,7 +385,7 @@ const G = (() => {
   /* ---------- Boucle ---------- */
   let secT = 0;
   function tick(dt) {
-    S.cnt.play += dt; Q.add('play', dt);
+    S.cnt.play += dt; Q.add('play', dt); R.tick(dt);
     if (halted > 0) { halted -= dt; if (halted <= 0) UI.closeCatas(); }
     const m = mps(); if (m > 0) earn(m * dt);
     // combo : retombe si on arrête de taper
@@ -418,7 +419,9 @@ const G = (() => {
 
   /** Toucher dans la scène : objets d'abord, puis boss, puis cœur de magma */
   function pointer(px, py) {
+    if (R.dead) return;
     for (const o of objs) { if (o.dead) continue; const q = FX.objXY(o), r = o.type === 'dragon' ? 70 : o.type === 'bubble' ? 42 : 55; if (Math.hypot(q.x - px, q.y - py) < r) { hitObj(o, px, py); return; } }
+    if (!boss && R.hit(px, py)) return;
     if (halted > 0 && !boss) { FX.burst(px, py, 4, '#555'); return; }
     tap(px, py, false);
   }

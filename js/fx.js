@@ -7,6 +7,7 @@
 const FX = (() => {
   let cv, g, W = 0, H = 0, DPR = 1, tt = 0;
   let bg = null, bgKey = '';
+  let hurtA = 0, deathA = 0, lvlA = 0; const bombs = [];
   let shakeA = 0, flashA = 0, flashC = '#fff', squash = 0, ventA = 0, catasA = 0, evFxA = 0, evType = null, bossFx = null, bossA = 0, coreGlow = 0;
   const C = { x: 0, y: 0, r: 60 };
   // veines de lave du cœur (coordonnées en rayons, calculées une fois)
@@ -332,6 +333,33 @@ const FX = (() => {
     g.globalAlpha = 1;
   }
 
+  /* ---------- Monstres sauvages ---------- */
+  function monsters() {
+    const gy = H * 0.84;
+    for (const m of R.mons) {
+      const q = R.monXY(m), s = (26 + m.def.rar * 8) * Math.min(1.2, W / 600 + 0.45), z = D.ZONES[m.z];
+      const lx = m.lunge > 0 ? m.dir * Math.sin(m.lunge / 0.25 * Math.PI) * 14 : 0, by = m.fight ? 0 : Math.abs(Math.sin(m.t * 8)) * -4;
+      const hs = glowSprite(m.def.rar >= 2 ? '255,60,40' : '255,140,60', 64); g.globalAlpha = 0.6; g.drawImage(hs, q.x - s * 1.6 + lx, q.y - s * 1.6, s * 3.2, s * 3.2); g.globalAlpha = 1;
+      g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.ellipse(q.x, gy - 2, s * 0.9, s * 0.2, 0, 0, 7); g.fill();
+      g.save(); if (m.dir < 0) { g.translate(q.x, 0); g.scale(-1, 1); g.translate(-q.x, 0); }
+      crea(g, m.def.shape, q.x + lx * m.dir, q.y + by, s, tt + m.x * 9, m.tier > 0 || m.z ? mix(m.def.col, z.lava) : m.def.col, m.hitT > 0, true); g.restore();
+      // barre de vie + nom
+      const bw = Math.max(60, s * 2.2), bx = q.x - bw / 2, byy = q.y - s * 1.35;
+      g.fillStyle = 'rgba(0,0,0,.7)'; g.fillRect(bx - 1, byy - 1, bw + 2, 8); g.fillStyle = D.RARITY[m.def.rar].col; g.fillRect(bx, byy, bw * Math.max(0, m.hp / m.max), 6);
+      g.font = '900 10px Orbitron, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.lineWidth = 3; g.strokeStyle = '#000';
+      const nm = T('mon.' + m.def.id) + (m.tier ? ' +' + m.tier : ''); g.strokeText(nm, q.x, byy - 4); g.fillStyle = D.RARITY[m.def.rar].col; g.fillText(nm, q.x, byy - 4);
+      if (m.fight && Math.random() < 0.1) part(q.x - m.dir * s, q.y, rnd(-40, 40), rnd(-80, -20), 0.5, 2, m.def.col);
+    }
+    for (const b of bombs) {
+      b.t += 1 / 60; const k = Math.min(1, b.t / 0.7), x = b.x0 + (C.x - b.x0) * k, y = -20 + (C.y + C.r * 0.2 + 20) * k - Math.sin(k * Math.PI) * 120;
+      const hs = glowSprite('255,80,0', 40); g.drawImage(hs, x - 30, y - 30, 60, 60); g.fillStyle = '#2a0a04'; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); g.strokeStyle = '#ffb347'; g.lineWidth = 2; g.stroke();
+      part(x, y, rnd(-30, 30), rnd(-30, 30), 0.4, 3, '#ff7a1a', 0);
+      if (k >= 1 && !b.done) { b.done = true; burst(x, y, 40, '#ff5a1a', 380); shakeA = 10; b.cb(); }
+    }
+    for (let i = bombs.length - 1; i >= 0; i--) if (bombs[i].done) bombs.splice(i, 1);
+  }
+  function mix(a, b) { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(v * 0.55 + B[i] * 0.45).toString(16).padStart(2, '0')).join(''); }
+
   /* ---------- Particules + textes ---------- */
   function particles(dt) {
     for (const p of P) {
@@ -373,6 +401,12 @@ const FX = (() => {
     if (catasA > 0) { catasA = Math.max(0, catasA - dt * 0.6); g.fillStyle = `rgba(255,${120 * catasA | 0},0,${catasA * 0.6})`; g.fillRect(0, 0, W, H); }
     if (G.halted > 0) { g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, 0, W, H); if (Math.random() < 0.4) part(C.x + rnd(-C.r, C.r), C.y, rnd(-20, 20), rnd(-60, -30), 2.5, 8, 'rgba(90,90,90,.4)', -5); }
     if (ventA > 0) { ventA = Math.max(0, ventA - dt); for (let i = 0; i < 4; i++) part(C.x + rnd(-C.r * 0.5, C.r * 0.5), C.y - C.r, rnd(-40, 40), rnd(-300, -180), 1.2, 6, 'rgba(160,230,255,.5)', -40); }
+    // joueur blessé : bords rouges · niveau supérieur : anneau doré · mort : voile sombre
+    if (hurtA > 0) { hurtA = Math.max(0, hurtA - dt * 1.8); const vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.25, W / 2, H / 2, Math.max(W, H) * 0.7); vg.addColorStop(0, 'rgba(255,0,0,0)'); vg.addColorStop(1, `rgba(200,0,0,${Math.min(0.75, hurtA)})`); g.fillStyle = vg; g.fillRect(0, 0, W, H); }
+    if (S.pl.hp < R.maxHp() * 0.25 && !R.dead) { const a = 0.18 + 0.12 * Math.sin(tt * 7); g.strokeStyle = `rgba(255,0,40,${a})`; g.lineWidth = 14; g.strokeRect(0, 0, W, H); }
+    if (lvlA > 0) { lvlA = Math.max(0, lvlA - dt * 0.8); const r = (1 - lvlA) * Math.max(W, H) * 0.6; g.strokeStyle = `rgba(255,210,80,${lvlA})`; g.lineWidth = 10 * lvlA + 2; g.beginPath(); g.arc(C.x, C.y, r, 0, 7); g.stroke(); }
+    if (R.dead) { deathA = Math.min(0.7, deathA + dt); g.fillStyle = `rgba(20,0,0,${deathA})`; g.fillRect(0, 0, W, H); } else deathA = 0;
+    if (R.invul > 0 && !R.dead) { g.strokeStyle = `rgba(63,240,255,${0.3 + 0.2 * Math.sin(tt * 10)})`; g.lineWidth = 4; g.beginPath(); g.arc(C.x, C.y, C.r * 1.7, 0, 7); g.stroke(); }
     if (flashA > 0) { flashA = Math.max(0, flashA - dt * 2.5); g.globalAlpha = flashA * 0.4; g.fillStyle = flashC; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
   }
 
@@ -388,7 +422,7 @@ const FX = (() => {
     g.globalAlpha = 0.5; g.drawImage(vs, W / 2 - vr, H * 0.3 - vr, vr * 2, vr * 2); g.globalAlpha = 1;
     if (Math.random() < 0.3) part(W / 2 + rnd(-30, 30), H * 0.3, rnd(-15, 15), rnd(-40, -20), 4, 10 + Math.random() * 14, 'rgba(70,55,55,.18)', -4);
     if (Math.random() < 0.35) part(rnd(0, W), H * 0.88, rnd(-10, 10), rnd(-60, -25), 3, 2, `rgba(${z.glow},.8)`, -5);
-    machines(); orbit(); if (bossA <= 0.5) core(dt); else squash = 0; drawBoss(); objects(); particles(dt); overlays(dt);
+    machines(); orbit(); if (bossA <= 0.5) core(dt); else squash = 0; drawBoss(); monsters(); objects(); particles(dt); overlays(dt);
     g.restore();
   }
 
@@ -405,6 +439,12 @@ const FX = (() => {
   return {
     init(c) { cv = c; g = cv.getContext('2d', { alpha: false }); resize(); },
     resize, draw, tap, float, burst, crea, creaIcon, objXY,
+    W: () => W, groundY: () => H * 0.84,
+    hurt(k) { hurtA = Math.min(1, hurtA + 0.35 + k * 2); shakeA = Math.max(shakeA, 4 + k * 30); },
+    death() { shakeA = 30; flashA = 1; flashC = '#ff0000'; burst(C.x, C.y, 140, '#ff2a00', 650); },
+    levelUp() { lvlA = 1; flashA = 0.7; flashC = '#ffd23a'; burst(C.x, C.y, 90, '#ffd23a', 520); float(F(T('levelUp'), { n: S.pl.lv }), C.x, C.y - C.r * 1.4, '#ffd23a', 30); },
+    bomb(cb) { bombs.push({ x0: rnd(0, W), t: 0, cb }); },
+    monAttack(q) { burst(C.x + (q.x < C.x ? -C.r : C.r) * 0.8, C.y + C.r * 0.3, 14, '#ff3355', 240); },
     coreX: () => C.x, coreY: () => C.y, coreR: () => C.r, inCore: (x, y) => Math.hypot(x - C.x, y - C.y) < C.r * 1.5,
     setZone() { bgKey = ''; },
     shake(a) { shakeA = Math.max(shakeA, a); },
