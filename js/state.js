@@ -17,7 +17,7 @@ function freshRun() {
 function fresh() {
   return Object.assign(freshRun(), {
     v: 3, embers: 0, obsidian: 0, crystals: 0, runes: 0, souls: 0, soulsLife: 0, prestiges: 0,
-    crea: {}, eggAdAt: 0, art: [], talents: Object.fromEntries(D.TALENTS.map(t => [t.id, 0])),
+    crea: {}, team: [], seen: {}, frag: {}, collClaim: {}, eggAdAt: 0, art: [], talents: Object.fromEntries(D.TALENTS.map(t => [t.id, 0])),
     bossWin: {}, bossAt: {}, inst: 0, ventAt: 0, speedUntil: 0, evNext: 45,
     chestAt: 0, dailyLast: '', streak: 0, dayIdx: 0,
     mainQ: 0, mainP: 0, dq: null, wq: null,
@@ -63,7 +63,7 @@ function loadSave(str) {
     S = Object.assign(f, o);
     S.tools = Object.assign(f.tools, o.tools); S.talents = Object.assign(f.talents, o.talents); S.cnt = Object.assign(f.cnt, o.cnt);
     if (!('onb' in o)) S.onb = (o.cnt && o.cnt.clicks > 30) || (o.tools && o.tools.pickB > 0) ? 4 : 0;   // anciennes parties : découverte déjà faite
-    S.danger = 0; S.inst = 0; S.fireUntil = 0; S.off = {};
+    K.migrate(); S.danger = 0; S.inst = 0; S.fireUntil = 0; S.off = {};
     S.vol = Object.assign(f.vol, o.vol); S.pl = Object.assign(f.pl, o.pl); S.guard = Object.assign(f.guard, o.guard);
     return true;
   } catch (e) { return false; }

@@ -8,7 +8,7 @@ const G = (() => {
   /* ---------- Multiplicateurs ---------- */
   const lvl = id => S.tools[id] || 0;
   const tal = id => S.talents[id] || 0;
-  const creaB = key => { let s = 0; for (const c of D.CREATURES) { const o = S.crea[c.id]; if (o && c.bonus === key) s += c.v * o.l; } return s; };
+  const creaB = key => (key === 'drop' ? K.bonus('coll') : key === 'all' || key === 'dragon' ? 0 : K.bonus(key));
   const artV = k => { let s = 0; for (const a of D.ARTIFACTS) if (a.k === k && S.art.includes(a.id)) s += a.v; return s; };
   const achN = () => Object.keys(S.ach).length;
   const trophies = () => Object.keys(S.bossWin).length;
@@ -56,7 +56,7 @@ const G = (() => {
       if (k === 'big') continue;
       if (k === 'msec') { const m = Math.max(50, mpsStable() * r.msec) * mult; earn(m); out.magma = (out.magma || 0) + m; continue; }
       if (k === 'magma') { earn(r.magma * mult); out.magma = (out.magma || 0) + r.magma * mult; continue; }
-      if (k === 'egg') { for (let i = 0; i < r.egg * mult; i++) hatch(false, 1); out.egg = r.egg * mult; continue; }
+      if (k === 'egg') { for (let i = 0; i < r.egg * mult; i++) K.hatch(1); out.egg = r.egg * mult; continue; }
       if (k === 'xp') { R.gainXp(r.xp * mult); out.xp = r.xp * mult; continue; }
       if (k === 'artifact') { for (let i = 0; i < r.artifact; i++) forge(true); out.artifact = r.artifact; continue; }
       const v = Math.round(r[k] * mult); S[k] += v; out[k] = v;
@@ -93,14 +93,14 @@ const G = (() => {
   /* ---------- Roches : chaque frappe fissure la roche, elle éclate en magma ---------- */
   const ONB_DONE = 4;
   let rock = null;
-  const rockForce = () => 1 + Math.floor(lvl('pickB') / 10) + Math.floor(lvl('pickO') / 10);
+  const rockForce = () => 1 + Math.floor(lvl('pickB') / 10) + Math.floor(lvl('pickO') / 10) + K.rockEase();
   function newRock() {
     const onb = S.onb < ONB_DONE, hp = onb ? D.ROCK.tutHp : D.ROCK.hp(S.zone);
     let kind = 'rock';
     if (!onb && Math.random() < D.ROCK.special) { const r = Math.random(); kind = r < 0.5 ? 'gold' : r < 0.85 ? 'crystal' : 'fossil'; }
     rock = { hp, max: hp, kind, born: performance.now() };
   }
-  const rockGain = () => Math.max(D.ROCK.min, mpsStable() * D.ROCK.sec) * (tempMult() || 1);
+  const rockGain = () => Math.max(D.ROCK.min, mpsStable() * D.ROCK.sec) * (tempMult() || 1) * (1 + K.bonus('frap'));
   function rockHit(force, auto) {
     if (!rock) newRock();
     rock.hp -= force * rockForce(); FX.rockHit(auto);
@@ -111,7 +111,7 @@ const G = (() => {
     FX.rockBreak(k, m);
     if (k === 'gold') { FX.float(T('rock.gold'), x, y - 70, '#ffd23a', 20); Snd.play('record', 0.6, 1.3); buzz([20, 20, 40]); }
     else if (k === 'crystal') { S.crystals += 2; FX.float('+2', x + 30, y - 60, D.RES_COL.crystals, 20, 'crystals'); FX.float(T('rock.crystal'), x, y - 90, D.RES_COL.crystals, 16); Snd.play('blue', 0.6, 1.3); }
-    else if (k === 'fossil') { FX.float(T('rock.fossil'), x, y - 80, '#ffe6b0', 18); Snd.play('record', 0.6, 1.1); setTimeout(() => hatch(false, 0), 300); }
+    else if (k === 'fossil') { FX.float(T('rock.fossil'), x, y - 80, '#ffe6b0', 18); Snd.play('record', 0.6, 1.1); setTimeout(() => K.hatch(0), 300); }
     else Snd.play('coin', auto ? 0.15 : 0.4, 1 + Math.random() * 0.15);
     if (!auto) buzz(10);
     newRock();
@@ -131,7 +131,7 @@ const G = (() => {
     else if (S.onb === 3 && onbT > 2 && !objs.some(o => o.type === 'egg')) objs.push({ type: 'egg', x: 0.5 + (Math.random() < 0.5 ? -0.28 : 0.28), y: 0.74, t: 0, life: 1e9, hp: 1 });
   }
   function onbEgg(o) {
-    o.dead = true; if (!S.crea.sala) { S.crea.sala = { l: 1, c: 0 }; S.cnt.eggs++; Q.add('egg', 1); }
+    o.dead = true; if (!S.crea.sala) K.add('sala', true);
     S.onb = ONB_DONE; S.evNext = 60; FX.flash('#ffd23a'); Snd.play('record', 0.9); buzz([40, 30, 80]);
     UI.onbDone(D.CREATURES.find(c => c.id === 'sala')); save();
   }
@@ -206,7 +206,7 @@ const G = (() => {
     let loot;
     if (o.type === 'meteor') loot = { msec: 20 * dropMult(), crystals: Math.round(rnd(8, 15) * (worldEv() === 'starfall' ? 2 : 1)), obsidian: Math.round(rnd(3, 8)) };
     else { S.cnt.dragon++; loot = { msec: 80 * dropMult(), crystals: 30, runes: 10, embers: 80 }; }
-    const got = give(loot); if (o.type === 'dragon') hatch(false, 1);
+    const got = give(loot); if (o.type === 'dragon') { if (!K.has('serpent') && Math.random() < 0.5) K.add('serpent'); else K.hatch(2); }
     if (ev && (ev.type === 'meteor' || ev.type === 'dragon')) ev.t = 0;
     FX.catchFx(px, py, o.type); Snd.play('record', 0.7); buzz([40, 30, 60]);
     UI.loot(o.type, got, loot);
@@ -277,26 +277,9 @@ const G = (() => {
   }
 
   /* ---------- Couche 3 : créatures ---------- */
-  function hatch(paid, minRar = 0) {
-    if (paid) { if (S.crystals < D.EGG_COST) { UI.toast(F(T('notEnough'), { r: T('res.crystals') }), 'bad'); return null; } S.crystals -= D.EGG_COST; }
-    const L = tal('luck'), w = [60 - 3 * L, 27 + L, 10 + 1.2 * L, 3 + 0.8 * L];
-    for (let i = 0; i < minRar; i++) w[i] = 0;
-    let r = Math.random() * w.reduce((a, b) => a + b), rar = 0; for (; rar < 3; rar++) { r -= w[rar]; if (r <= 0) break; }
-    const pool = D.CREATURES.filter(c => c.rar === rar), c = pool[Math.random() * pool.length | 0];
-    const isNew = !S.crea[c.id];
-    if (isNew) S.crea[c.id] = { l: 1, c: 0 }; else S.crea[c.id].c++;
-    S.cnt.eggs++; Q.add('egg', 1);
-    UI.hatch(c, isNew);
-    return c;
-  }
-  function creaUp(id) {
-    const o = S.crea[id]; if (!o || o.l >= D.CREA_MAX) return;
-    const k = D.creaUpCost(o.l);
-    if (o.c < k.copies) return; if (S.embers < k.embers) { UI.toast(F(T('notEnough'), { r: T('res.embers') }), 'bad'); return; }
-    o.c -= k.copies; S.embers -= k.embers; o.l++; S.cnt.clvl++; Q.add('clvl', 1);
-    Snd.play('level', 0.7); FX.flash(D.RARITY[D.CREATURES.find(c => c.id === id).rar].col); buzz(30);
-  }
-  function eggAd() { if (S.eggAdAt > now()) return; ad('free_egg', () => { S.eggAdAt = now() + D.EGG_AD_CD; hatch(false, 0); }); }
+  const hatch = (paid, type = 0) => K.hatch(type, paid);
+  const creaUp = id => K.levelUp(id);
+  function eggAd() { if (S.eggAdAt > now()) return; ad('free_egg', () => { S.eggAdAt = now() + D.EGG_AD_CD; K.hatch(1); }); }
 
   /* ---------- Couche 6 : artefacts ---------- */
   function forge(free) {
@@ -393,7 +376,7 @@ const G = (() => {
     S.streak = S.dailyLast === yesterday() ? S.streak + 1 : 1; S.dailyLast = dayKey();
     S.cnt.bestStreak = Math.max(S.cnt.bestStreak || 0, S.streak);
     S.dayIdx = (S.streak - 1) % 30; const r = D.DAILY[S.dayIdx];
-    const got = give(Object.assign({}, r, { egg: 0 })); for (let i = 0; i < (r.egg || 0); i++) hatch(false, r.big >= 2 ? 2 : 1);
+    const got = give(Object.assign({}, r, { egg: 0 })); for (let i = 0; i < (r.egg || 0); i++) K.hatch(r.big >= 3 ? 3 : r.big >= 2 ? 2 : 1);
     Snd.play('record', 0.8); buzz([40, 30, 80]); UI.rewardFx(got); save();
   }
   const chestReady = () => now() >= S.chestAt;
@@ -418,7 +401,7 @@ const G = (() => {
     const fin = m => { earn(gain * m); UI.rewardFx({ magma: gain * m }); UI.closeModal(); save(); };
     if (x2) ad('offline_x2', () => fin(2)); else fin(1);
   }
-  function return24() { const got = give(Object.assign({}, D.RETURN_24H, { egg: 0 })); hatch(false, 1); UI.rewardFx(got); }
+  function return24() { const got = give(Object.assign({}, D.RETURN_24H, { egg: 0 })); K.hatch(1); UI.rewardFx(got); }
 
   /* ---------- Pubs (jamais obligatoires, toujours récompensées) ---------- */
   let adBusy = false, interAt = 0;
@@ -441,7 +424,7 @@ const G = (() => {
   const difficulty = () => S.zonesOpen - 1 + Math.min(S.prestiges, 5) * 0.5 + Math.min(4, S.pl.lv / 10);
   const guardL = id => S.guard[id] || 0;
   const dropsLeft = () => Math.ceil((100 - S.danger) / (D.DROP.dangerPerLoss * (1 + difficulty() * 0.08)));
-  const autoCatch = () => Math.min(D.DROP.autoCap, guardL('coll') * D.GUARD[0].v + guardL('drone') * D.GUARD[2].v + (S.crea.sala ? S.crea.sala.l * D.SALA_CATCH : 0));
+  const autoCatch = () => Math.min(D.DROP.autoCap, guardL('coll') * D.GUARD[0].v + guardL('drone') * D.GUARD[2].v + K.bonus('coll') * 0.25);
   const dropValue = () => Math.max(5, mpsStable() * D.DROP.value, clickBase() * prodMult() * D.DROP.value);
   const guardCost = g => Math.ceil(g.base * Math.pow(g.gr, guardL(g.id)) * Math.pow(D.ZONE_MULT, Math.max(0, S.zonesOpen - 1)));
   function buyGuard(id) {
@@ -474,8 +457,8 @@ const G = (() => {
     S.cnt.dropsLost++;
     FX.dropSplash(q.x, q.y); Snd.play('pop', 0.25, 0.7);
     if (o.tutDrop) { S.onb = 3; onbT = 0; UI.toast(T('onb.dropMiss'), ''); return; }
-    if (S.crea.sala) {
-      const v = dropValue() * (o.gold ? 5 : 1) * D.DROP.missedBySala;
+    if (K.missedFrac() > 0) {
+      const v = dropValue() * (o.gold ? 5 : 1) * K.missedFrac();
       setTimeout(() => { earn(v); FX.salaPick(q.x, q.y); FX.float('+' + fmt(v), q.x, q.y - 30, '#ffb347', 13, 'magma'); }, 900);
     }
   }

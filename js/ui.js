@@ -36,7 +36,7 @@ const UI = (() => {
 
   /* ---------- Noms ---------- */
   const toolName = id => T('tools.' + id)[0];
-  const creaName = id => T('crea.' + id);
+  const creaName = (id, st) => K.name(id, st);
   const bossName = id => T('bosses.' + id);
   function qText(q) {
     const n = q.t === 'earn' ? fmt(q.n) : q.n;
@@ -91,9 +91,12 @@ const UI = (() => {
       case 'tool': if (G.buyTool(id, buyN)) { const c = b.closest('.card'); if (c) { c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); } } break;
       case 'speed': G.speedAd(); break;
       case 'guard': G.buyGuard(id); break;
-      case 'egg': G.hatch(true); break;
+      case 'egg': K.hatch(+id || 0, true); break;
+      case 'equip': K.equip(id); break;
+      case 'coll': K.claimColl(+id); break;
+      case 'cfilter': cFilter = id; break;
       case 'eggad': G.eggAd(); break;
-      case 'cup': G.creaUp(id); break;
+      case 'cup': K.levelUp(id); break;
       case 'forge': G.forge(false); break;
       case 'zunlock': G.unlockZone(+id); break;
       case 'zgo': G.travel(+id); break;
@@ -160,27 +163,37 @@ const UI = (() => {
     });
     return h;
   }
+  let cFilter = 'all';
+  const roleTxt = c => F(T('roleFx.' + c.role), { v: Math.round(K.val(c.id) * 100) });
+  const srcTxt = c => c.src === 'w' ? F(T('srcZone'), { z: T('zones.' + D.ZONES[c.zone].id)[0] }) : c.src === 'v' ? T('srcEvent') : c.src === 't' ? T('srcTitan')
+    : F(T(c.src[0] === 'f' ? 'srcFrag' : 'srcBoss'), { b: bossName(c.src.startsWith('bw') ? 'w' + c.src[2] : 'b' + c.src.slice(1)) });
+  function creaCard(c) {
+    const l = K.lv(c.id), rc = D.RARITY[c.rar].col, st = K.stage(c.id), max = l >= D.CREA_MAX, k = D.creaUpCost(l), on = K.inTeam(c.id);
+    const nx = D.EVO_LV.find(v => v > l);
+    return `<div class="cre${on ? ' team' : ''}" style="--rc:${rc}"><img src="${FX.creaIcon(c.shape, c.col, 96)}" alt="" style="transform:scale(${1 + st * 0.12})"><div class="nm">${creaName(c.id)}</div>
+      <div class="rr">${T('rar')[c.rar]} · ${F(T('lv'), { n: l })}${st ? ' · ' + 'I'.repeat(st + 1) : ''}</div><div class="bn">${T('role.' + c.role)} : ${roleTxt(c)}</div>
+      <div style="font-size:11px;color:var(--dim)">${T('fam.' + c.fam)}${nx ? ' · ' + F(T('evoAt'), { n: nx }) : ' · ' + T('evoMax')}</div>
+      <div class="cb"><button class="btn ${on ? 'ghost' : ''}" data-act="equip" data-id="${c.id}">${on ? T('unequip') : T('equip')}</button>
+      ${max ? `<span class="trophy">${T('max')}</span>` : `<button class="btn" data-act="cup" data-id="${c.id}" ${S.embers >= k ? '' : 'disabled'}>+1 ${ic('embers', 'ic')}${fmt(k)}</button>`}</div></div>`;
+  }
   function paneCrea() {
-    const found = Object.keys(S.crea).length, cdEgg = S.eggAdAt - now();
-    let h = `<h3>${ic('egg')}${T('eggT')}<span class="sub">${F(T('album'), { a: found + S.art.length, b: D.CREATURES.length + D.ARTIFACTS.length })}</span></h3>`;
-    h += `<div class="glass egg"><div class="eggArt"></div><div><div style="font-size:14.5px">${T('eggTxt')}</div><div class="acts">
-      <button class="btn" data-act="egg" ${S.crystals >= D.EGG_COST ? '' : 'disabled'}>${T('eggBuy')} · ${ic('crystals', 'ic')}${D.EGG_COST}</button>
-      <button class="adb" data-act="eggad" ${cdEgg > 0 || G.adBusy ? 'disabled' : ''}>${ic('video')}${cdEgg > 0 ? F(T('eggCd'), { t: fmtTime(cdEgg / 1000) }) : T('eggAd')}</button></div></div></div>`;
-    h += `<div class="grid" style="margin-top:10px">`;
-    D.CREATURES.forEach(c => {
-      const o = S.crea[c.id], rc = D.RARITY[c.rar].col;
-      if (!o) { h += `<div class="cre no" style="--rc:${rc}33"><img src="${FX.creaIcon(c.shape, c.col, 96, true)}" alt=""><div class="nm">${T('notFound')}</div><div class="rr" style="color:${rc}">${T('rar')[c.rar]}</div></div>`; return; }
-      const k = D.creaUpCost(o.l), max = o.l >= D.CREA_MAX, can = !max && o.c >= k.copies && S.embers >= k.embers;
-      const bv = c.bonus === 'critC' ? (c.v * o.l * 100).toFixed(0) : (c.v * o.l * 100).toFixed(0);
-      h += `<div class="cre" style="--rc:${rc}"><img src="${FX.creaIcon(c.shape, c.col)}" alt=""><div class="nm">${creaName(c.id)}</div><div class="rr">${T('rar')[c.rar]} · ${F(T('lv'), { n: o.l })}</div>
-        <div class="bn">${F(T('bonus.' + c.bonus), { v: bv })}</div>
-        ${max ? `<div class="trophy">${T('max')}</div>` : `<div style="font-size:11.5px;color:var(--dim)">${F(T('copies'), { a: o.c, b: k.copies })}</div><div class="bar"><i style="width:${Math.min(100, o.c / k.copies * 100)}%"></i></div>
-        <button class="btn" data-act="cup" data-id="${c.id}" ${can ? '' : 'disabled'}>${T('levelUp')} ${ic('embers', 'ic')}${fmt(k.embers)}</button>`}</div>`;
-    });
-    h += `</div><h3>${ic('obsidian')}${T('forgeT')}<span class="sub">${S.art.length}/${D.ARTIFACTS.length}</span></h3><p class="note">${T('forgeTxt')}</p>`;
+    const tm = K.team(), cdEgg = S.eggAdAt - now(), fc = K.famCount();
+    let h = `<h3>${ic('egg')}${T('teamT')}<span class="sub">${tm.length}/${D.TEAM_MAX}</span></h3><div class="teamRow">`;
+    for (let i = 0; i < D.TEAM_MAX; i++) {
+      const c = tm[i];
+      h += c ? `<div class="slot" style="--rc:${D.RARITY[c.rar].col}"><img src="${FX.creaIcon(c.shape, c.col, 72)}" alt=""><b>${creaName(c.id)}</b><small>${roleTxt(c)}</small></div>` : `<div class="slot empty">${ic('lock', 'ic')}<small>${T('slotFree')}</small></div>`;
+    }
+    h += `</div><div class="syns">` + Object.keys(D.FAMILIES).map(f => { const n = fc[f] || 0, lv2 = K.syn(f); return `<span class="syn${lv2 ? ' on' : ''}" title="${T('synTxt.' + f)[0]} / ${T('synTxt.' + f)[1]}">${T('fam.' + f)} ${n}/4${lv2 ? ' · ' + T('synTxt.' + f)[lv2 - 1] : ''}</span>`; }).join('') + `</div>`;
+    h += `<h3>${ic('egg')}${T('eggT')}<span class="sub">${ic('crystals', 'ic')} ${fmt(S.crystals)}</span></h3><div class="eggs">` + D.EGGS.map((e, i) =>
+      `<button class="eggB" data-act="egg" data-id="${i}" style="--ec:${e.col}" ${S.crystals >= e.cost ? '' : 'disabled'}><i class="eggArt"></i><b>${T('eggN')[i]}</b><span>${ic('crystals', 'ic')}${fmt(e.cost)}</span></button>`).join('') + `</div>`;
+    h += `<button class="adb" style="width:100%;margin-top:6px" data-act="eggad" ${cdEgg > 0 || G.adBusy ? 'disabled' : ''}>${ic('video')}${cdEgg > 0 ? F(T('eggCd'), { t: fmtTime(cdEgg / 1000) }) : T('eggAd')}</button>`;
+    const own = D.CREATURES.filter(c => K.has(c.id) && (cFilter === 'all' || c.role === cFilter)).sort((a, b) => (K.inTeam(b.id) - K.inTeam(a.id)) || b.rar - a.rar || K.lv(b.id) - K.lv(a.id));
+    h += `<h3>${ic('star')}${T('myCrea')}<span class="sub">${K.counts().own}/${D.CREATURES.length}</span></h3><div class="buyx">` + ['all', ...D.ROLES].map(r => `<button data-act="cfilter" data-id="${r}" class="${cFilter === r ? 'on' : ''}">${r === 'all' ? T('all') : T('role.' + r)}</button>`).join('') + `</div>`;
+    h += own.length ? `<div class="grid" style="margin-top:8px">${own.map(creaCard).join('')}</div>` : `<p class="note">${T('noCrea')}</p>`;
+    h += `<h3>${ic('obsidian')}${T('forgeT')}<span class="sub">${S.art.length}/${D.ARTIFACTS.length}</span></h3><p class="note">${T('forgeTxt')}</p>`;
     if (S.art.length < D.ARTIFACTS.length) {
-      const fc = D.forgeCost(S.art.length), ok = S.obsidian >= fc.obsidian && S.runes >= fc.runes;
-      h += `<button class="btn gold wide" data-act="forge" ${ok ? '' : 'disabled'}>${T('forge')} · ${ic('obsidian', 'ic')}${fc.obsidian} ${ic('runes', 'ic')}${fc.runes}</button>`;
+      const fcst = D.forgeCost(S.art.length), ok = S.obsidian >= fcst.obsidian && S.runes >= fcst.runes;
+      h += `<button class="btn gold wide" data-act="forge" ${ok ? '' : 'disabled'}>${T('forge')} · ${ic('obsidian', 'ic')}${fcst.obsidian} ${ic('runes', 'ic')}${fcst.runes}</button>`;
     } else h += `<p class="note">${T('artifactsAll')}</p>`;
     h += `<div class="grid arts" style="margin-top:8px">` + D.ARTIFACTS.map((a, i) => {
       const on = S.art.includes(a.id), col = ['#ff5ad2', '#b48cff', '#ffc23a', '#ff7a1a', '#c9b8a8', '#ff3d00', '#3ff0ff', '#5cff9d', '#ff9a2a', '#ffd23a', '#ffb347', '#5cff9d', '#ff2a5a'][i];
@@ -270,24 +283,24 @@ const UI = (() => {
     return h;
   }
   function paneDex() {
-    const n = R.dexN();
-    let h = `<h3>${ic('skull')}${F(T('dexT'), { a: n, b: D.DEX.length })}<span class="sub">+${n} %</span></h3><p class="note">${T('dexTxt')}</p>
-      <div class="glass stats" style="margin-bottom:8px"><span>${T('st.level')}</span><b>${S.pl.lv}</b><span>${F(T('atkL'), { a: fmt(R.atk()), h: fmt(R.maxHp()) })}</span><b></b><span>${T('st.kills')}</span><b>${fmt(S.cnt.kills)}</b><span>${T('st.deaths')}</span><b>${fmt(S.cnt.deaths)}</b></div>`;
-    D.ZONES.forEach((z, zi) => {
-      if (zi >= S.zonesOpen && !D.MONSTERS.some(m => S.dex[m.id + '@' + zi])) return;
-      h += `<h3 style="color:${z.lava}">${ic('map')}${T('zones.' + z.id)[0]}<span class="sub">${R.tier(zi) ? 'Tier ' + R.tier(zi) : ''}</span></h3><div class="dex">`;
-      D.MONSTERS.forEach(m => {
-        const e = S.dex[m.id + '@' + zi], rc = D.RARITY[m.rar].col;
-        if (!e) { h += `<div class="dx no"><img src="${FX.creaIcon(m.shape, m.col, 80, true)}" alt=""><b>${T('notFound')}</b><div class="rr" style="color:${rc}">${T('rar')[m.rar]}</div></div>`; return; }
-        const st = R.stats(m, zi);
-        h += `<div class="dx" style="border-color:${rc}66"><img src="${FX.creaIcon(m.shape, m.col, 80)}" alt=""><b>${T('mon.' + m.id)}</b><div class="rr" style="color:${rc}">${T('rar')[m.rar]}</div>
-          <div class="sts"><span>${T('sHp')}</span>${fmt(st.hp)}<span>${T('sDmg')}</span>${fmt(st.dmg)}<span>${T('sXp')}</span>${fmt(st.xp)}<span>${T('sKills')}</span>${fmt(e.k)}<span>${T('sBest')}</span>${fmt(e.best || 0)}</div></div>`;
-      });
-      h += `</div>`;
+    const n = K.counts(), p = K.pct();
+    let h = `<h3>${ic('star')}${F(T('collT'), { a: n.own, b: D.CREATURES.length })}<span class="sub">${Math.floor(p * 100)} %</span></h3>
+      <div class="glass collBox"><div class="cc"><b>${n.seen}</b><span>${T('collSeen')}</span></div><div class="cc"><b>${n.own}</b><span>${T('collOwn')}</span></div><div class="cc"><b>${n.max}</b><span>${T('collMax')}</span></div>
+      <div class="bar" style="grid-column:1/-1"><i style="width:${(p * 100).toFixed(1)}%"></i></div></div><div class="tiers">` +
+      D.COLL_TIERS.map((t, i) => { const ok = p >= t.p, cl = S.collClaim[i];
+        return `<div class="tier${ok ? ' ok' : ''}${cl ? ' cl' : ''}"><b>${Math.round(t.p * 100)} %</b><span>+${Math.round(t.prod * 100)} % ${T('prodS')}<br>${ic('crystals', 'ic')}${t.crystals}</span>${cl ? `<span class="trophy">${T('claimed')}</span>` : `<button class="btn gold" data-act="coll" data-id="${i}" ${ok ? '' : 'disabled'}>${T('claim')}</button>`}</div>`; }).join('') + `</div>`;
+    h += `<p class="note">${T('collTxt')}</p>`;
+    Object.keys(D.FAMILIES).forEach(f => {
+      const list = D.CREATURES.filter(c => c.fam === f);
+      h += `<h3>${T('fam.' + f)}<span class="sub">${list.filter(c => K.has(c.id)).length}/${list.length}</span></h3><div class="dex">` + list.map(c => {
+        const own = K.has(c.id), seen = own || S.seen[c.id], rc = D.RARITY[c.rar].col, fr = S.frag[c.id];
+        return `<div class="dx${own ? '' : ' no'}" style="border-color:${own ? rc + '88' : ''}"><img src="${FX.creaIcon(c.shape, c.col, 80, !own)}" alt="" style="${seen && !own ? 'opacity:.75' : ''}"><b>${seen ? creaName(c.id, own ? null : 0) : '???'}</b>
+          <div class="rr" style="color:${rc}">${T('rar')[c.rar]}${own ? ' · ' + F(T('lv'), { n: K.lv(c.id) }) : ''}</div><div style="font-size:10.5px;color:var(--dim)">${fr ? F(T('fragN'), { a: fr, b: D.FRAG_NEED }) : srcTxt(c)}</div></div>`;
+      }).join('') + `</div>`;
     });
     h += `<h3>${ic('skull')}${T('dexBoss')}</h3><div class="dex">` + D.BOSSES.map(b => {
       const e = S.dex[b.id];
-      return e ? `<div class="dx" style="border-color:${b.col}88"><img src="${FX.creaIcon(b.shape, b.col, 80)}" alt=""><b>${bossName(b.id)}</b><div class="sts"><span>${T('sHp')}</span>${fmt(b.hp)}<span>${T('sKills')}</span>${fmt(e.k)}</div></div>`
+      return e ? `<div class="dx" style="border-color:${b.col}88"><img src="${FX.creaIcon(b.shape, b.col, 80)}" alt=""><b>${bossName(b.id)}</b><div class="sts"><span>${T('sKills')}</span>${fmt(e.k)}</div></div>`
         : `<div class="dx no"><img src="${FX.creaIcon(b.shape, b.col, 80, true)}" alt=""><b>${T('notFound')}</b></div>`;
     }).join('') + `</div>`;
     return h;
@@ -344,7 +357,8 @@ const UI = (() => {
     G.Q.ensure();
     const qReady = G.dailyReady() || (q && G.Q.prog(q, S.mainP) >= q.n) || [...S.dq.list.map(st => [D.DAILY_Q[st.i], st]), ...S.wq.list.map(st => [D.WEEKLY_Q[st.i], st])].some(([qq, st]) => !st.claimed && G.Q.prog(qq, st.p) >= qq.n);
     $('dot_quests').classList.toggle('hidden', !qReady);
-    $('dot_crea').classList.toggle('hidden', !(S.crystals >= D.EGG_COST || S.eggAdAt <= now()));
+    $('dot_crea').classList.toggle('hidden', !(S.crystals >= D.EGG_COST || S.eggAdAt <= now() || (K.team().length < D.TEAM_MAX && K.counts().own > K.team().length)));
+    $('dot_dex').classList.toggle('hidden', !D.COLL_TIERS.some((t, i) => !S.collClaim[i] && K.pct() >= t.p));
     $('dot_map').classList.toggle('hidden', !(S.zonesOpen < 8 && S.magma >= D.ZONES[S.zonesOpen].cost));
     $('dot_more').classList.toggle('hidden', !(G.soulsGain() >= 1 || D.TALENTS.some(t => G.tal(t.id) < t.max && S.souls >= D.talentCost(G.tal(t.id)))));
     $('dot_soul').classList.toggle('hidden', !(G.soulsGain() >= 1 || D.TALENTS.some(t => G.tal(t.id) < t.max && S.souls >= D.talentCost(G.tal(t.id)))));
@@ -408,7 +422,8 @@ const UI = (() => {
   }
 
   /* ---------- Récompenses ---------- */
-  function hatch(c, isNew) {
+  function evolve(c, st) { modal({ title: T('evolved'), rc: D.RARITY[c.rar].col, html: `<div class="rays"><img class="hero" src="${FX.creaIcon(c.shape, c.col, 160)}" alt="" style="transform:scale(${1 + st * 0.12})"></div><p style="font:900 18px var(--fh)">${creaName(c.id, st - 1)} → ${creaName(c.id, st)}</p><p>${T('evolvedTxt')}</p>`, buttons: [{ t: T('ok'), cls: 'gold' }] }); }
+  function hatch(c, isNew, emb) {
     const rc = D.RARITY[c.rar].col;
     modal({
       title: isNew ? T('hatch') : T('dupe'), rc,
@@ -419,7 +434,7 @@ const UI = (() => {
         Snd.play('warn', 0.4, 1.4);
         setTimeout(() => {
           const e = w.querySelector('.hatchEgg'); if (!e) return;
-          e.outerHTML = `<div class="rays"><img class="hero" src="${FX.creaIcon(c.shape, c.col, 160)}" alt=""></div><p style="font:900 18px var(--fh)">${creaName(c.id)}</p><p style="font:900 12px var(--fn);color:${rc};letter-spacing:2px">${T('rar')[c.rar]}</p><p>${F(T('bonus.' + c.bonus), { v: (c.v * 100).toFixed(0) })}</p>`;
+          e.outerHTML = `<div class="rays"><img class="hero" src="${FX.creaIcon(c.shape, c.col, 160)}" alt=""></div><p style="font:900 18px var(--fh)">${creaName(c.id, 0)}</p>${isNew ? `<p style="font-size:13px">${T('role.' + c.role)} · ${T('fam.' + c.fam)}${K.inTeam(c.id) ? ' · ' + T('joinedTeam') : ''}</p>` : `<p>${ic('embers', 'ic')} +${fmt(emb || 0)}</p>`}<p style="font:900 12px var(--fn);color:${rc};letter-spacing:2px">${T('rar')[c.rar]}</p><p>${F(T('bonus.' + c.bonus), { v: (c.v * 100).toFixed(0) })}</p>`;
           acts.style.visibility = ''; w.querySelector('h2').style.visibility = '';
           Snd.play(c.rar >= 2 ? 'record' : 'level', 0.8); buzz(c.rar >= 2 ? [40, 30, 80] : 20); FX.flash(rc);
         }, 900);
@@ -510,7 +525,7 @@ const UI = (() => {
     const pl = $('player'); pl.classList.remove('lvup'); void pl.offsetWidth; pl.classList.add('lvup');
   }
   function dirty() { dirtyF = true; Object.keys(last).forEach(k => { last[k] = ''; }); achHtmlKey = ''; }
-  return { onbDone, bigBuy, dropCatas, majorEruption, master, death, closeDeath, levelUp, build, update, toast, rewardFx, rewardTxt, modal, closeModal, eventBanner, catastrophe, closeCatas, bossStart, bossEnd, loot, hatch, forged, chest, offline, achToast, dirty, setTab, get tab() { return tab; } };
+  return { evolve, onbDone, bigBuy, dropCatas, majorEruption, master, death, closeDeath, levelUp, build, update, toast, rewardFx, rewardTxt, modal, closeModal, eventBanner, catastrophe, closeCatas, bossStart, bossEnd, loot, hatch, forged, chest, offline, achToast, dirty, setTab, get tab() { return tab; } };
 })();
 /* Raccourci utilisé par la couche Playgama */
 const toast = (m, k) => UI.toast(m, k);

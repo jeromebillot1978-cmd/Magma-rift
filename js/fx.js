@@ -325,11 +325,11 @@ const FX = (() => {
 
   /* ---------- Créatures en orbite ---------- */
   function orbit() {
-    const own = D.CREATURES.filter(c => S.crea[c.id]); const n = own.length; if (!n) return;
+    const own = K.team(); const n = own.length; if (!n) return;
     own.forEach((c, i) => {
       const a = tt * 0.35 + i * 6.283 / n, rx = C.r * 2.3, ry = C.r * 0.55;
       const x = C.x + Math.cos(a) * rx, y = C.y + C.r * 0.2 + Math.sin(a) * ry - (c.shape === 'bat' || c.shape === 'dragon' ? C.r * 0.9 : 0);
-      const s = (14 + c.rar * 3 + S.crea[c.id].l) * (0.75 + 0.25 * (Math.sin(a) + 1) / 2) * Math.min(1.2, W / 600 + 0.4);
+      const s = (14 + c.rar * 3 + K.stage(c.id) * 5 + Math.min(10, K.lv(c.id) / 6)) * (0.75 + 0.25 * (Math.sin(a) + 1) / 2) * Math.min(1.2, W / 600 + 0.4);
       g.save(); if (Math.cos(a) < 0) { g.translate(x, 0); g.scale(-1, 1); g.translate(-x, 0); }
       const hs = glowSprite('255,120,40', 48); g.globalAlpha = 0.45; g.drawImage(hs, x - s * 1.4, y - s * 1.4, s * 2.8, s * 2.8); g.globalAlpha = 1;
       crea(g, c.shape, x, y, s, tt + i, c.col, false, true); g.restore();

@@ -38,26 +38,32 @@ const R = (() => {
       tier: t,
     };
   }
+  /** Créatures sauvages de la zone : à vaincre pour les capturer */
+  const WILD_HP = [30, 120, 300], WILD_XP = [8, 25, 60], WILD_W = [60, 30, 10], CATCH = [0.3, 0.18, 0.1];
+  const wildDef = c => ({ id: c.id, crea: true, rar: c.rar, hp: WILD_HP[c.rar], dmg: 0, xp: WILD_XP[c.rar], shape: c.shape, col: c.col, loot: { embers: [4, 10, 20][c.rar], msec: [2, 5, 10][c.rar] } });
+  const mn = def => (def.crea ? K.name(def.id, 0) : T('mon.' + def.id));
   function spawn(fromCrack) {
-    const z = S.zone, pool = D.MONSTERS.filter(m => z >= m.minZ), L = G.tal('luck');
-    const w = pool.map(m => m.w * (m.rar ? 1 + 0.08 * L : 1)), tot = w.reduce((a, b) => a + b);
+    const z = S.zone, L = G.tal('luck');
+    let cs = D.CREATURES.filter(c => c.src === 'w' && c.rar <= 2 && c.zone <= z && c.zone >= z - 1); if (!cs.length) cs = D.CREATURES.filter(c => c.src === 'w' && c.zone === 0);
+    const pool = cs.map(wildDef);
+    const w = pool.map(m => WILD_W[m.rar] * (m.rar ? 1 + 0.08 * L : 1)), tot = w.reduce((a, b) => a + b);
     let r = Math.random() * tot, def = pool[0]; for (let i = 0; i < pool.length; i++) { r -= w[i]; if (r <= 0) { def = pool[i]; break; } }
     const st = stats(def, z), dir = Math.random() < 0.5 ? 1 : -1;
     const m = { crack: !!fromCrack, def, z, key: def.id + '@' + z, hp: st.hp, max: st.hp, dmg: st.dmg, xp: st.xp, loot: st.loot, tier: st.tier, x: fromCrack ? 0.5 - dir * rnd(0.3, 0.42) : dir > 0 ? -0.08 : 1.08, dir, t: 0, atkT: 0.8, hitT: 0, fight: false };
     mons.push(m);
     const e = S.dex[m.key] || (S.dex[m.key] = { k: 0, seen: now(), best: 0 });
-    if (!e.k && !e.n) { e.n = 1; UI.toast(F(T('dexNew'), { m: monName(m) }), 'gold'); }
-    UI.toast(F(T('monAppear'), { m: T('mon.' + def.id) }), def.rar >= 2 ? 'gold' : '');
+    const nw = !S.seen[def.id] && !K.has(def.id); S.seen[def.id] = 1;
+    UI.toast(F(T(nw ? 'wildNew' : 'monAppear'), { m: mn(def) }), def.rar >= 1 || nw ? 'gold' : '');
     Snd.play(def.rar >= 2 ? 'warn' : 'quiz_open', 0.5, 0.8);
   }
-  const monName = m => `${T('mon.' + m.def.id)} · ${T('zones.' + D.ZONES[m.z].id)[0]}`;
+  const monName = m => `${mn(m.def)} · ${T('zones.' + D.ZONES[m.z].id)[0]}`;
   const monXY = m => ({ x: m.x * FX.W(), y: FX.groundY() - 20 });
   function hit(px, py) {
     if (dead) return true;
     for (const m of mons) {
       const q = monXY(m), r = 34 + m.def.rar * 8;
       if (Math.hypot(q.x - px, q.y - py) > r + 14) continue;
-      let d = atk() * G.comboMult(), crit = Math.random() < G.critChance();
+      let d = atk() * G.comboMult() * (1 + K.bonus('chas')), crit = Math.random() < G.critChance();
       if (crit) d *= 3;
       m.hp -= d; m.hitT = 0.15; m.x -= m.dir * 0.006;
       FX.float('-' + fmt(d), q.x + rnd(-16, 16), q.y - 40, crit ? '#ff3355' : '#ffffff', crit ? 22 : 16);
@@ -72,11 +78,12 @@ const R = (() => {
   function kill(m) {
     m.dead = true; const q = monXY(m);
     const got = G.give(Object.assign({ crystals: 1 + (Math.random() * 3 | 0) }, m.loot)); gainXp(m.xp);
-    if (Math.random() < 0.12 + 0.05 * m.def.rar) setTimeout(() => G.hatch(false, 0), 400);   // les monstres lâchent des œufs
     S.cnt.kills++; S.zk[m.z] = (S.zk[m.z] || 0) + 1; G.Q.add('kill', 1);
     const e = S.dex[m.key]; e.k++;
     FX.burst(q.x, q.y - 10, 50, m.def.col, 420); FX.float('+' + fmt(m.xp) + ' XP', q.x, q.y - 70, '#5cff9d', 18);
-    UI.toast(F(T('monKill'), { m: T('mon.' + m.def.id) }) + ' ' + UI.rewardTxt(got), 'good');
+    UI.toast(F(T('monKill'), { m: mn(m.def) }) + ' ' + UI.rewardTxt(got), 'good');
+    if (m.def.crea && Math.random() < CATCH[m.def.rar] * (1 + K.bonus('chas'))) { FX.float(T('caught'), q.x, q.y - 100, '#ffd23a', 22); setTimeout(() => K.add(m.def.id), 450); }   // capture !
+    else if (Math.random() < 0.12 + 0.05 * m.def.rar) setTimeout(() => K.hatch(0), 400);                       // sinon, parfois un œuf
     Snd.play('record', 0.5, 1.2); buzz([20, 20, 40]);
     if ((S.zk[m.z] % D.MON_TIER_KILLS) === 0) UI.toast(F(T('tierUp'), { z: T('zones.' + D.ZONES[m.z].id)[0], n: tier(m.z) }), 'gold');
   }

@@ -38,21 +38,49 @@ D.CLICK_FROM_MPS = 0.02;          // chaque clic vaut aussi 3 % de la production
 /* ---------- Couche 3 : créatures du magma (collection) ---------- */
 // rar : 0 commune, 1 rare, 2 épique, 3 légendaire · bonus par niveau
 D.RARITY = [
-  { w: 60, col: '#c9c1b8' }, { w: 27, col: '#3fa0ff' }, { w: 10, col: '#c05cff' }, { w: 3, col: '#ffb000' },
+  { w: 60, col: '#c9c1b8' }, { w: 27, col: '#3fa0ff' }, { w: 10, col: '#c05cff' }, { w: 3, col: '#ffb000' }, { w: 0, col: '#ff3d6a' },
 ];
+// 6 familles : forme du dessin + synergie (2 et 4 membres dans l'équipe)
+D.FAMILIES = {
+  sala: { shape: 'salamander', col: '#ff8a2a' }, golem: { shape: 'golem', col: '#ff6a00' }, worm: { shape: 'worm', col: '#ffaa00' },
+  bird: { shape: 'bat', col: '#e0503a' }, dragon: { shape: 'dragon', col: '#ff2a00' }, spirit: { shape: 'priest', col: '#ff5ad2' },
+};
+// 5 rôles : Collecteur (gouttes), Frappeur (roches, boss), Producteur (production), Chasseur (monstres, œufs), Soutien (hors ligne, coffres, braises)
+D.ROLES = ['coll', 'frap', 'prod', 'chas', 'sout'];
+// [id, famille, rareté 0-4, rôle, zone, source, couleur] · source : w sauvage + œufs · b récompense de boss · f fragments de boss · v évènement · t 4e Titan
 D.CREATURES = [
-  { id: 'sala', rar: 0, bonus: 'prod', v: 0.15, shape: 'salamander', col: '#ff8a2a' },
-  { id: 'scorp', rar: 1, bonus: 'critC', v: 0.01, shape: 'scorpion', col: '#ff4a2a' },
-  { id: 'bat', rar: 1, bonus: 'drop', v: 0.15, shape: 'bat', col: '#e0503a' },
-  { id: 'golem', rar: 2, bonus: 'prod', v: 0.35, shape: 'golem', col: '#ff6a00' },
-  { id: 'worm', rar: 2, bonus: 'critD', v: 0.6, shape: 'worm', col: '#ffaa00' },
-  { id: 'dragon', rar: 3, bonus: 'dragon', v: 0.6, shape: 'dragon', col: '#ff2a00' },
-  { id: 'titan', rar: 3, bonus: 'all', v: 0.45, shape: 'titan', col: '#ffd23a' },
+  ['sala', 'sala', 0, 'coll', 0, 'w', '#ff8a2a'], ['lezard', 'sala', 0, 'coll', 0, 'w', '#c9a090'], ['triton', 'sala', 0, 'prod', 0, 'w', '#ff6a3a'], ['gecko', 'sala', 0, 'frap', 1, 'w', '#ffe04a'],
+  ['iguane', 'sala', 1, 'chas', 1, 'w', '#ff3355'], ['basilic', 'sala', 1, 'sout', 2, 'w', '#ffb347'], ['reine', 'sala', 2, 'coll', 1, 'b1', '#ff4a8a'],
+  ['caillou', 'golem', 0, 'prod', 0, 'w', '#a08070'], ['scories', 'golem', 0, 'prod', 0, 'w', '#8a6a5a'], ['basalte', 'golem', 0, 'frap', 1, 'w', '#6a5a5a'], ['ponce', 'golem', 0, 'sout', 1, 'w', '#d8c8b8'],
+  ['gcristal', 'golem', 1, 'prod', 2, 'w', '#3ff0ff'], ['gardien', 'golem', 1, 'frap', 3, 'w', '#ff7a1a'], ['gobsi', 'golem', 2, 'prod', 3, 'w', '#b48cff'], ['cbasalte', 'golem', 3, 'prod', 2, 'f2', '#ffd23a'],
+  ['larve', 'worm', 0, 'chas', 0, 'w', '#ff9a4a'], ['vscories', 'worm', 0, 'prod', 1, 'w', '#a07050'], ['millep', 'worm', 0, 'frap', 1, 'w', '#ff5a1a'], ['vsoufre', 'worm', 0, 'sout', 2, 'w', '#d8e04a'],
+  ['anguille', 'worm', 1, 'chas', 2, 'w', '#5ab0ff'], ['tunnelier', 'worm', 1, 'prod', 3, 'w', '#c07a3a'], ['vprof', 'worm', 2, 'chas', 3, 'b3', '#ff6a00'], ['hydre', 'worm', 3, 'frap', 4, 'f4', '#ff2a2a'],
+  ['moineau', 'bird', 0, 'coll', 0, 'w', '#c8a8a0'], ['chauve', 'bird', 0, 'chas', 1, 'w', '#e0503a'], ['corbeau', 'bird', 0, 'sout', 2, 'w', '#6a6a8a'], ['colibri', 'bird', 0, 'coll', 2, 'w', '#5cff9d'],
+  ['aigle', 'bird', 1, 'frap', 3, 'w', '#ffc23a'], ['hibou', 'bird', 1, 'sout', 4, 'w', '#c09060'], ['griffon', 'bird', 2, 'frap', 4, 'w', '#ffb000'], ['phenix', 'bird', 3, 'sout', 5, 'f5', '#ff3df0'],
+  ['dragonnet', 'dragon', 0, 'frap', 2, 'w', '#ff5a3a'], ['wyverne', 'dragon', 1, 'frap', 4, 'w', '#ff7a5a'], ['drake', 'dragon', 1, 'prod', 4, 'w', '#8a7a6a'], ['serpent', 'dragon', 1, 'chas', 3, 'v', '#7ad0ff'],
+  ['dforge', 'dragon', 2, 'frap', 6, 'b6', '#c0c0d0'], ['dcristal', 'dragon', 2, 'sout', 5, 'w', '#9af4ff'], ['dprim', 'dragon', 3, 'frap', 7, 'f7', '#ff2a00'],
+  ['follet', 'spirit', 0, 'sout', 0, 'w', '#9affe0'], ['fantome', 'spirit', 0, 'coll', 1, 'w', '#c8c8d8'], ['lanterne', 'spirit', 0, 'prod', 3, 'w', '#ffd23a'], ['flamme', 'spirit', 0, 'sout', 4, 'w', '#5a9aff'],
+  ['djinn', 'spirit', 1, 'prod', 5, 'w', '#c05cff'], ['esprit', 'spirit', 1, 'sout', 6, 'w', '#ff7a3a'], ['ifrit', 'spirit', 2, 'frap', 6, 'w', '#ff3d00'], ['gforgeron', 'golem', 2, 'sout', 6, 'w', '#ffb347'],
+  ['oracle', 'spirit', 2, 'sout', 7, 'w', '#ff9ae6'], ['titanE', 'spirit', 3, 'prod', 7, 't', '#ffd23a'], ['jumeaux', 'dragon', 4, 'frap', 7, 'bw0', '#ff3d6a'], ['gardienR', 'spirit', 4, 'sout', 7, 'bw1', '#ff2a5a'],
+].map(([id, fam, rar, role, zone, src, col]) => ({ id, fam, rar, role, zone, src, col, shape: rar >= 3 && fam === 'spirit' ? 'titan' : D.FAMILIES[fam].shape }));
+D.CREA_BY = Object.fromEntries(D.CREATURES.map(c => [c.id, c]));
+D.CREA_MAX = 60; D.EVO_LV = [20, 50]; D.EVO_MULT = [1, 1.6, 2.5];
+D.CREA_BASE = [0.05, 0.10, 0.18, 0.30, 0.50];        // bonus de base par rareté (5 / 10 / 18 / 30 / 50 %)
+D.evo = l => (l >= D.EVO_LV[1] ? 2 : l >= D.EVO_LV[0] ? 1 : 0);
+D.creaVal = (c, l) => D.CREA_BASE[c.rar] * (1 + 0.08 * (l - 1)) * D.EVO_MULT[D.evo(l)];
+D.creaUpCost = l => Math.ceil(10 * Math.pow(1.18, l));
+D.DUPE_EMBERS = [20, 60, 200, 600, 2000];            // un doublon rapporte des braises, jamais rien d'inutile
+D.TEAM_MAX = 4; D.FRAG_NEED = 3;
+D.SYN = { sala: [0.15, 0.5], golem: [0.2, 0.5], worm: [0.25, 0.6], bird: [3, 1], dragon: [0.2, 1], spirit: [0.2, 4] };
+// œufs : coût en cristaux et poids des raretés [commune, rare, épique, légendaire (fragment)]
+D.EGGS = [
+  { id: 'common', cost: 50, w: [80, 18, 2, 0], col: '#c9c1b8' }, { id: 'rare', cost: 150, w: [0, 75, 22, 3], col: '#3fa0ff' },
+  { id: 'epic', cost: 400, w: [0, 0, 85, 15], col: '#c05cff' }, { id: 'legend', cost: 1000, w: [0, 0, 40, 60], col: '#ffb000' },
 ];
-D.EGG_COST = 30;                       // cristaux
+D.EGG_COST = 50;
 D.EGG_AD_CD = 15 * 60e3;               // œuf gratuit (pub) toutes les 15 min
-D.CREA_MAX = 10;
-D.creaUpCost = l => ({ copies: l, embers: Math.ceil(15 * Math.pow(2.2, l - 1)) });
+// collection : vue 1 point, possédée 2, forme finale 3 → 150 points · paliers 25/50/75/100 %
+D.COLL_TIERS = [{ p: 0.25, prod: 0.1, crystals: 100 }, { p: 0.5, prod: 0.25, crystals: 300 }, { p: 0.75, prod: 0.5, crystals: 800 }, { p: 1, prod: 1, crystals: 2000 }];
 
 /* ---------- Couche 4 : exploration (8 zones) ---------- */
 D.ZONES = [
@@ -161,7 +189,7 @@ D.ACH = (() => {
   [10, 100, 500, 1e3, 5e3, 1e4, 5e4].forEach(n => add('clicks', '', n)); add('clicks', '', 1e5, 1);                 // 8
   [100, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10, 1e12, 1e15].forEach(n => add('earn', '', n)); add('earn', '', 1e18, 1);   // 12
   D.TOOLS.forEach(t => [1, 10, 25, 50, 100].forEach(n => add('tool', t.id, n)));                                   // 30
-  D.CREATURES.forEach(c => add('crea', c.id, 1, c.rar === 3)); add('clvl', '', 5); add('clvl', '', 10, 1);          // 9
+  D.CREATURES.filter(c => c.rar >= 3).forEach(c => add('crea', c.id, 1, c.rar === 4)); add('clvl', '', 20); add('clvl', '', 50, 1);   // 9
   [2, 3, 4, 5, 6, 7, 8].forEach(n => add('zone', '', n));                                                          // 7
   D.BOSSES.forEach(b => add('bossK', b.id, 1, !!b.world));                                                         // 10
   D.RANKS.forEach((n, i) => add('prestige', '', n, i === 4));                                                      // 5

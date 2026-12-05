@@ -193,3 +193,90 @@ Object.assign(TXT.fr, {
   masterTxt: '30 gouttes attrapées : +50 % de production pendant 2 min + coffre bonus !',
   welcome: 'Casse des roches, achète des outils et collectionne des créatures. Tu ne perds jamais rien !',
 });
+
+/* ---------- 3.0 : 50 créatures (base · évolution 1 · évolution 2), équipe, œufs, collection ---------- */
+(() => {
+  const N = `sala|Salamander;Blazing Salamander;Solar Salamander|Salamandre;Salamandre ardente;Salamandre solaire
+lezard|Ash Lizard;Ember Lizard;Volcano Lizard|Lézard de cendre;Lézard de braise;Lézard volcan
+triton|Lava Newt;Bubbling Newt;Magma Newt|Triton de lave;Triton bouillonnant;Triton magmatique
+gecko|Spark Gecko;Thunder Gecko;Lightning Gecko|Gecko étincelle;Gecko foudre;Gecko éclair
+iguane|Ruby Iguana;Garnet Iguana;Royal Iguana|Iguane rubis;Iguane grenat;Iguane royal
+basilic|Fiery Basilisk;Flaming Basilisk;Ancestral Basilisk|Basilic ardent;Basilic flamboyant;Basilic ancestral
+reine|Salamander Queen;Incandescent Queen;Empress|Salamandre Reine;Reine incandescente;Impératrice
+caillou|Living Pebble;Living Boulder;Stone Colossus|Caillou vivant;Rocher vivant;Colosse de pierre
+scories|Slag Golem;Cast Golem;Steel Golem|Golem de scories;Golem de fonte;Golem d'acier
+basalte|Little Basalt;Basalt;Titan Basalt|Petit basalte;Basalte;Basalte titan
+ponce|Pumice;Floating Pumice;Celestial Pumice|Ponce;Ponce flottante;Ponce céleste
+gcristal|Crystal Golem;Prism Golem;Diamond Golem|Golem de cristal;Golem prisme;Golem diamant
+gardien|Magma Guardian;Heavy Guardian;Eternal Guardian|Gardien de magma;Gardien lourd;Gardien éternel
+gobsi|Obsidian Golem;Polished Obsidian;Runic Obsidian|Golem d'obsidienne;Obsidien poli;Obsidien runique
+cbasalte|Basalt Heart;Primordial Basalt;Basalt Titan|Cœur de Basalte;Basalte primordial;Titan de basalte
+larve|Lava Larva;Lava Worm;Great Worm|Larve de lave;Ver de lave;Grand ver
+vscories|Slag Worm;Drill Worm;Piercer Worm|Ver de scories;Ver foreur;Ver perceur
+millep|Ember Centipede;Scolopendra;Infernal Scolopendra|Mille-pattes braise;Scolopendre;Scolopendre infernale
+vsoufre|Sulfur Worm;Toxic Worm;Alchemist Worm|Ver de soufre;Ver toxique;Ver alchimiste
+anguille|Magma Eel;Electric Eel;Abyss Eel|Anguille magmatique;Anguille électrique;Anguille des abysses
+tunnelier|Tunneler;Borer;Devourer|Ver tunnelier;Tunnelier;Dévoreur
+vprof|Deep Worm;Colossal Worm;World Worm|Ver des Profondeurs;Ver colossal;Ver du monde
+hydre|Lava Hydra;Five-Headed Hydra;Nine-Headed Hydra|Hydre de Lave;Hydre à 5 têtes;Hydre à 9 têtes
+moineau|Ash Sparrow;Fiery Sparrow;Ash Falcon|Moineau de cendre;Moineau ardent;Faucon de cendre
+chauve|Ember Bat;Fiery Bat;Lava Vampire|Chauve-souris braise;Chauve-souris ardente;Vampire de lave
+corbeau|Smoke Raven;Black Raven;Prophet Raven|Corbeau de fumée;Corbeau noir;Corbeau prophète
+colibri|Flame Hummingbird;Solar Hummingbird;Astral Hummingbird|Colibri flamme;Colibri solaire;Colibri astral
+aigle|Lava Eagle;Incandescent Eagle;King Eagle|Aigle de lave;Aigle incandescent;Aigle roi
+hibou|Ember Owl;Great Horned Owl;Wise Owl|Hibou des braises;Grand-duc;Hibou sage
+griffon|Volcanic Griffin;Fiery Griffin;Royal Griffin|Griffon volcanique;Griffon ardent;Griffon royal
+phenix|Black Phoenix;Ash Phoenix;Eternal Phoenix|Phénix Noir;Phénix des cendres;Phénix éternel
+dragonnet|Whelp;Young Dragon;Dragon|Dragonnet;Jeune dragon;Dragon
+wyverne|Ember Wyvern;Fiery Wyvern;Alpha Wyvern|Wyverne de braise;Wyverne ardente;Wyverne alpha
+drake|Basalt Drake;Armored Drake;Fortress Drake|Drake de basalte;Drake cuirassé;Drake forteresse
+serpent|Sky Serpent;Winged Serpent;Cosmic Serpent|Serpent céleste;Serpent ailé;Serpent cosmique
+dforge|Forge Dragon;Steel Dragon;Smith Dragon|Dragon de forge;Dragon d'acier;Dragon forgeron
+dcristal|Crystal Dragon;Prism Dragon;Diamond Dragon|Dragon de cristal;Dragon prisme;Dragon diamant
+dprim|Primordial Dragon;Ancient Dragon;Original Dragon|Dragon Primordial;Dragon ancien;Dragon originel
+follet|Will-o'-Wisp;Dancing Wisp;Ancient Wisp|Feu follet;Follet dansant;Follet ancien
+fantome|Smoke Ghost;Specter;Specter King|Fantôme de fumée;Spectre;Spectre roi
+lanterne|Living Lantern;Fiery Lantern;Lighthouse|Lanterne vivante;Lanterne ardente;Phare
+flamme|Blue Flame;Azure Flame;White Flame|Flamme bleue;Flamme azur;Flamme blanche
+djinn|Ash Djinn;Fiery Djinn;Great Djinn|Djinn de cendre;Djinn ardent;Grand djinn
+esprit|Volcano Spirit;Lava Keeper;Volcano Soul|Esprit du volcan;Gardien des laves;Âme du volcan
+ifrit|Ifrit;Major Ifrit;Sovereign Ifrit|Ifrit;Ifrit majeur;Ifrit souverain
+gforgeron|Smith Golem;Master Smith;Titan Smith|Golem forgeron;Maître forgeron;Forgeron des Titans
+oracle|Ash Oracle;Fiery Oracle;Rift Oracle|Oracle des cendres;Oracle ardent;Oracle du Rift
+titanE|Sleeping Titan;Awakened Titan;Sovereign Titan|Titan endormi;Titan éveillé;Titan souverain
+jumeaux|Magma Twins;United Twins;Twin Colossus|Jumeaux Magmatiques;Jumeaux unis;Colosse jumeau
+gardienR|Rift Guardian;Awakened Rift;Infinite Rift|Gardien du Rift;Rift éveillé;Rift infini`;
+  const en = {}, fr = {};
+  N.split('\n').forEach(l => { const [id, a, b] = l.split('|'); en[id] = a.split(';'); fr[id] = b.split(';'); });
+  TXT.en.crea = en; TXT.fr.crea = fr;
+})();
+Object.assign(TXT.en, {
+  rar: ['Common', 'Rare', 'Epic', 'Legendary', 'Mythic'],
+  role: { coll: 'Collector', frap: 'Striker', prod: 'Producer', chas: 'Hunter', sout: 'Support' },
+  roleFx: { coll: '+{v} % drops', frap: '+{v} % rocks', prod: '+{v} % production', chas: '+{v} % hunting', sout: '+{v} % offline' },
+  fam: { sala: 'Salamanders', golem: 'Golems', worm: 'Worms', bird: 'Firebirds', dragon: 'Dragons', spirit: 'Spirits' },
+  synTxt: { sala: ['+15 % drops', 'missed drops 100 %'], golem: ['+20 % production', '+50 % production'], worm: ['+25 % embers', 'rocks 1 hit easier'], bird: ['Rushes +3 s', 'Rushes start x4'], dragon: ['+20 % boss damage', '+1 heart vs bosses'], spirit: ['+20 % offline', 'offline +4 h'] },
+  teamT: 'TEAM', slotFree: 'Free slot', eggT: 'EGGS', eggN: ['Common', 'Rare', 'Epic', 'Legendary'], myCrea: 'MY CREATURES', all: 'All', noCrea: 'Hatch eggs or defeat wild creatures to catch them!',
+  equip: 'TEAM', unequip: 'REMOVE', evoAt: 'evolves Lv {n}', evoMax: 'final form', teamFull: 'Team full (4): remove a creature first', joinedTeam: 'joins your team!',
+  evolved: 'EVOLUTION!', evolvedTxt: 'Its bonus grows stronger!', fragGot: 'Fragment of {c}: {a}/{b}', fragN: 'Fragments {a}/{b}', caught: 'CAUGHT!',
+  wildNew: 'New wild creature: {m}! Defeat it to catch it!', monAppear: 'Wild {m}! Tap it!',
+  srcZone: 'Wild · {z}', srcBoss: 'Boss · {b}', srcFrag: 'Fragments · {b}', srcEvent: 'Sky Dragon event', srcTitan: '4th Titan awakening',
+  collT: 'COLLECTION {a}/{b}', collSeen: 'discovered', collOwn: 'owned', collMax: 'final form', prodS: 'production', collTierOk: 'Collection {p} %: +{v} % production forever!',
+  collTxt: 'Seen = 1 point, owned = 2, final form (Lv 50) = 3. Duplicates turn into embers.',
+  tabs: Object.assign({}, TXT.en.tabs, { dex: 'COLLECTION' }), tabsS: Object.assign({}, TXT.en.tabsS, { dex: 'COLL.' }),
+});
+Object.assign(TXT.fr, {
+  rar: ['Commune', 'Rare', 'Épique', 'Légendaire', 'Mythique'],
+  role: { coll: 'Collecteur', frap: 'Frappeur', prod: 'Producteur', chas: 'Chasseur', sout: 'Soutien' },
+  roleFx: { coll: '+{v} % gouttes', frap: '+{v} % roches', prod: '+{v} % production', chas: '+{v} % chasse', sout: '+{v} % hors ligne' },
+  fam: { sala: 'Salamandres', golem: 'Golems', worm: 'Vers', bird: 'Oiseaux de feu', dragon: 'Dragons', spirit: 'Esprits' },
+  synTxt: { sala: ['+15 % gouttes', 'gouttes ratées 100 %'], golem: ['+20 % production', '+50 % production'], worm: ['+25 % braises', 'roches 1 frappe plus tôt'], bird: ['Ruées +3 s', 'Ruées à x4'], dragon: ['+20 % dégâts aux boss', '+1 cœur contre les boss'], spirit: ['+20 % hors ligne', 'hors ligne +4 h'] },
+  teamT: 'ÉQUIPE', slotFree: 'Place libre', eggT: 'ŒUFS', eggN: ['Commun', 'Rare', 'Épique', 'Légendaire'], myCrea: 'MES CRÉATURES', all: 'Toutes', noCrea: 'Fais éclore des œufs ou bats des créatures sauvages pour les capturer !',
+  equip: 'ÉQUIPE', unequip: 'RETIRER', evoAt: 'évolue niv. {n}', evoMax: 'forme finale', teamFull: 'Équipe pleine (4) : retire d\'abord une créature', joinedTeam: 'rejoint ton équipe !',
+  evolved: 'ÉVOLUTION !', evolvedTxt: 'Son bonus devient plus puissant !', fragGot: 'Fragment de {c} : {a}/{b}', fragN: 'Fragments {a}/{b}', caught: 'CAPTURÉ !',
+  wildNew: 'Nouvelle créature sauvage : {m} ! Bats-la pour la capturer !', monAppear: '{m} sauvage ! Frappe-le !',
+  srcZone: 'Sauvage · {z}', srcBoss: 'Boss · {b}', srcFrag: 'Fragments · {b}', srcEvent: 'Évènement Dragon céleste', srcTitan: 'Réveil du 4e Titan',
+  collT: 'COLLECTION {a}/{b}', collSeen: 'découvertes', collOwn: 'possédées', collMax: 'formes finales', prodS: 'production', collTierOk: 'Collection {p} % : +{v} % de production pour toujours !',
+  collTxt: 'Vue = 1 point, possédée = 2, forme finale (niv. 50) = 3. Les doublons se transforment en braises.',
+  tabs: Object.assign({}, TXT.fr.tabs, { dex: 'COLLECTION' }), tabsS: Object.assign({}, TXT.fr.tabsS, { dex: 'COLL.' }),
+});
