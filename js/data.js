@@ -34,7 +34,7 @@ D.TOOL_EVO = [25, 100, 200];         // évolution visuelle des bâtiments
 D.toolTier = l => D.TOOL_EVO.filter(v => l >= v).length;
 /* ---------- Roches à frapper (le clic rapporte du magma) ---------- */
 // hp = frappes nécessaires · gain = max(min, production × sec) · roche spéciale 1 fois sur 12
-D.ROCK = { hp: z => 4 + Math.floor(z / 2), tutHp: 3, sec: 1.2, min: 5, special: 1 / 12, goldX: 10 };
+D.ROCK = { hp: z => 4 + Math.floor(z / 2), tutHp: 3, perTap: 0.12, forceK: 0.1, min: 5, special: 1 / 12, goldX: 10 };   // chaque frappe vaut ~12 % de la production/s
 D.CLICK_FROM_MPS = 0.02;          // chaque clic vaut aussi 3 % de la production/s
 
 /* ---------- Couche 3 : créatures du magma (collection) ---------- */
@@ -96,6 +96,8 @@ D.ZONES = [
   { id: 'isle', cost: 4e11, res: 'obsidian', sky: ['#02040a', '#0a1a3a'], hill: ['#05070e', '#0a0d18', '#101426'], lava: '#b48cff', glow: '180,140,255', inst: 1.7, ev: 'tide', boss: 'titan' },
   { id: 'rift', cost: 1.5e13, res: 'crystals', sky: ['#000000', '#2a0016'], hill: ['#0a0006', '#14000c', '#200012'], lava: '#ff2a5a', glow: '255,42,90', inst: 2, ev: 'void', boss: 'dragon' },
 ];
+D.ZONE_COST_K = 4800;                   // calibré sur un joueur attentif (bot) : boss 1 vers 10 min, zone 2 vers 20 min, boss 2 vers 25 min
+D.ZONES.forEach(z => { z.cost *= D.ZONE_COST_K; });
 D.ZONE_MULT = 1.35;                    // production x1,35 par zone débloquée
 
 /* ---------- Boss (8 de zone + 2 mondiaux) ---------- */
@@ -117,9 +119,9 @@ D.BOSS_PAT = [
 ];
 D.BOSS_CD = 10 * 60e3;                 // revanche toutes les 10 min
 D.BOSSES = [
-  ...D.ZONES.map((z, i) => ({ id: 'b' + i, zone: i, hp: Math.max(3000, (D.ZONES[i + 1] ? D.ZONES[i + 1].cost : z.cost * 30) * 0.25), shape: z.boss, col: z.lava, reward: { obsidian: 12 * (i + 1), runes: 6 * (i + 1), crystals: 25 + 10 * i } })),
-  { id: 'w0', zone: -1, after: 3, hp: 1e9, shape: 'dragon', col: '#ff2a00', world: true, reward: { obsidian: 300, runes: 150, crystals: 300, souls: 5 } },
-  { id: 'w1', zone: -1, after: 7, hp: 2e14, shape: 'priest', col: '#ff2a5a', world: true, final: true, reward: { obsidian: 2000, runes: 1000, crystals: 1500, souls: 25 } },
+  ...D.ZONES.map((z, i) => ({ id: 'b' + i, zone: i, hp: Math.max(3000, (D.ZONES[i + 1] ? D.ZONES[i + 1].cost : z.cost * 30) * 0.065), shape: z.boss, col: z.lava, reward: { obsidian: 12 * (i + 1), runes: 6 * (i + 1), crystals: 25 + 10 * i } })),
+  { id: 'w0', zone: -1, after: 3, hp: 1.3e12, shape: 'dragon', col: '#ff2a00', world: true, reward: { obsidian: 300, runes: 150, crystals: 300, souls: 5 } },
+  { id: 'w1', zone: -1, after: 7, hp: 2.5e17, shape: 'priest', col: '#ff2a5a', world: true, final: true, reward: { obsidian: 2000, runes: 1000, crystals: 1500, souls: 25 } },
 ];
 D.BOSS_TROPHY = 0.08;                 // +15 % de production par boss vaincu (1re victoire)
 
@@ -157,10 +159,10 @@ D.EVENTS = {
 D.EV_MIN = 150; D.EV_MAX = 260;
 // Ruée : proposée toutes les 2 à 3 min, 10 s pour accepter, 25 s · la Chaleur ne monte qu'en frappant
 // Ruée à risque : paliers [secondes, multiplicateur] ; la chaleur monte de plus en plus vite ; frapper chauffe, attraper refroidit
-D.RUSH = { min: 120, max: 180, first: 200, offer: 10, maxDur: 58, dropEvery: 0.35, tiers: [[0, 3], [10, 5], [20, 8], [30, 12], [40, 20]],
+D.RUSH = { min: 120, max: 180, first: 240, offer: 10, maxDur: 58, dropEvery: 0.35, tiers: [[0, 3], [10, 5], [20, 8], [30, 12], [40, 20]],
   heatBase: 1.0, heatAcc: 0.055, heatTap: 0.22, heatCatch: 2.5, adCool: 35 };
 // Pression volcanique : monte en Ruée, en combat, pendant les évènements → éruption (pluie de magma, monstres rares, butin)
-D.PRESS = { rush: 1.4, fight: 1.1, ev: 0.6, decay: 0.12, boom: 25, kill: 3, dropEvery: 0.45, bombMin: 1.8, bombMax: 2.8, bombG: 0.11 };
+D.PRESS = { rush: 1.1, fight: 0.45, ev: 0.25, decay: 0.1, boom: 25, kill: 1.5, dropEvery: 0.45, bombMin: 1.8, bombMax: 2.8, bombG: 0.11 };
 D.HEARTS = 5; D.HEART_REGEN = 40; D.KO_TIME = 3;
 // Créatures dangereuses (élites)
 D.ELITE = { first: 420, min: 240, max: 360, minPlay: 360, offer: 15, hpSec: 90, time: 50, catch: 0.3 };
@@ -194,16 +196,17 @@ D.RETURN_24H = { crystals: 60, egg: 1, msec: 900 };
 /* ---------- Quêtes : 30 principales + 12 quotidiennes + 8 hebdomadaires = 50 ---------- */
 // r : récompense (crystals, embers, souls, obsidian, runes, magma = fixe, msec = secondes de production)
 D.MAIN = [
-  { t: 'clicks', n: 15, r: { magma: 40 } }, { t: 'tool', id: 'pickB', n: 3, r: { magma: 60 } }, { t: 'combo', n: 15, r: { crystals: 10 } },
-  { t: 'bubble', n: 1, r: { crystals: 10 } }, { t: 'tool', id: 'pickB', n: 10, r: { msec: 60 } }, { t: 'tool', id: 'pickO', n: 1, r: { crystals: 15 } },
-  { t: 'drop', n: 5, r: { embers: 25 } }, { t: 'earn', n: 5e3, r: { crystals: 20 } }, { t: 'egg', n: 1, r: { embers: 40 } },
-  { t: 'tool', id: 'drillM', n: 1, r: { msec: 120 } }, { t: 'crit', n: 25, r: { crystals: 20 } }, { t: 'zone', n: 2, r: { crystals: 30 } },
-  { t: 'boss', n: 1, r: { embers: 60 } }, { t: 'zevent', n: 1, r: { crystals: 20 } }, { t: 'clvl', n: 1, r: { msec: 300 } },
-  { t: 'tool', id: 'drillI', n: 1, r: { crystals: 30 } }, { t: 'event', n: 2, r: { embers: 80 } }, { t: 'zone', n: 3, r: { crystals: 40 } },
-  { t: 'egg', n: 5, r: { msec: 600 } }, { t: 'tool', id: 'pickO', n: 25, r: { crystals: 40 } }, { t: 'tool', id: 'extract', n: 1, r: { embers: 120 } },
-  { t: 'boss', n: 3, r: { crystals: 60, obsidian: 20 } }, { t: 'artifact', n: 1, r: { msec: 900 } }, { t: 'zone', n: 4, r: { crystals: 80 } },
-  { t: 'combo', n: 75, r: { embers: 150 } }, { t: 'tool', id: 'titan', n: 1, r: { crystals: 100 } }, { t: 'prestige', n: 1, r: { crystals: 150 } },
-  { t: 'talent', n: 3, r: { embers: 250 } }, { t: 'zone', n: 6, r: { crystals: 200, runes: 40 } }, { t: 'boss', n: 10, r: { souls: 10 } },
+  // 30 premières minutes : pioche (1 min) · créature (2 min) · Ruée (5 min) · boss 1 (10 min) · créature rare (15 min) · zone 2 (20 min) · boss 2 (25 min) · Titan (30 min)
+  { t: 'clicks', n: 15, r: { magma: 40 } }, { t: 'tool', id: 'pickB', n: 3, r: { magma: 60 } }, { t: 'drop', n: 3, r: { crystals: 15 } },
+  { t: 'tool', id: 'pickO', n: 1, r: { crystals: 40 } }, { t: 'egg', n: 1, r: { embers: 40 } }, { t: 'event', n: 1, r: { crystals: 25 } },
+  { t: 'tool', id: 'pickB', n: 10, r: { msec: 60 } }, { t: 'boss', n: 1, r: { egg: 1, crystals: 30 } }, { t: 'tool', id: 'drillM', n: 1, r: { crystals: 30 } },
+  { t: 'clvl', n: 3, r: { msec: 120 } }, { t: 'zone', n: 2, r: { crystals: 40 } }, { t: 'kill', n: 3, r: { embers: 80 } },
+  { t: 'boss', n: 1, r: { crystals: 60, obsidian: 10 } }, { t: 'prestige', n: 1, r: { crystals: 150 } },
+  { t: 'combo', n: 25, r: { crystals: 20 } }, { t: 'tool', id: 'drillI', n: 1, r: { crystals: 30 } }, { t: 'event', n: 3, r: { embers: 120 } }, { t: 'zone', n: 3, r: { crystals: 60 } },
+  { t: 'egg', n: 5, r: { msec: 600 } }, { t: 'tool', id: 'pickO', n: 25, r: { crystals: 60 } }, { t: 'tool', id: 'extract', n: 1, r: { embers: 200 } },
+  { t: 'boss', n: 3, r: { crystals: 80, obsidian: 20 } }, { t: 'artifact', n: 1, r: { msec: 900 } }, { t: 'zone', n: 4, r: { crystals: 100 } },
+  { t: 'combo', n: 75, r: { embers: 250 } }, { t: 'tool', id: 'titan', n: 1, r: { crystals: 150 } }, { t: 'prestige', n: 2, r: { crystals: 200 } },
+  { t: 'talent', n: 3, r: { embers: 300 } }, { t: 'zone', n: 6, r: { crystals: 250, runes: 40 } }, { t: 'boss', n: 10, r: { souls: 10 } },
 ];
 D.DAILY_Q = [
   { t: 'clicks', n: 400, r: { crystals: 15 } }, { t: 'earnT', n: 900, r: { crystals: 15 } }, { t: 'event', n: 2, r: { embers: 60 } },
@@ -267,7 +270,7 @@ D.DROP = {
   ground: 0.84, value: 1.0, titanP: 0.02, missedBySala: 0.5, masterCatches: 30, dangerPerLoss: 0.5, dangerDecay: 0.04,
   malus: [[90, 0.5], [75, 0.25], [50, 0.15], [25, 0.05]],   // seuil de danger → perte de production
   catasFrom: 50, catasChance: 0.18, explosionLoss: 0.05, fireMult: 0.7, fireDur: 30, collapseDur: 45,
-  majorLoss: 0.1, majorReset: 40, perfectTime: 300, masterDur: 120, masterMult: 1.5, autoCap: 0.85,
+  majorLoss: 0.1, majorReset: 40, perfectTime: 300, masterDur: 120, masterMult: 1.25, autoCap: 0.85,
 };
 D.GUARD = [
   { id: 'coll', base: 250, gr: 1.65, max: 10, v: 0.05, icon: 'chest' },    // collecteurs : +5 % de récupération auto

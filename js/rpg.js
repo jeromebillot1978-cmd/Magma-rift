@@ -39,7 +39,7 @@ const R = (() => {
     };
   }
   /** Créatures sauvages de la zone : à vaincre pour les capturer */
-  const WILD_HP = [30, 120, 300], WILD_XP = [8, 25, 60], WILD_W = [60, 30, 10], CATCH = [0.3, 0.18, 0.1];
+  const WILD_HP = [30, 120, 300], WILD_XP = [8, 25, 60], WILD_W = [60, 30, 10], CATCH = [0.15, 0.08, 0.04];
   const wildDef = c => ({ id: c.id, crea: true, rar: c.rar, hp: WILD_HP[c.rar], dmg: 0, xp: WILD_XP[c.rar], shape: c.shape, col: c.col, loot: { embers: [4, 10, 20][c.rar], msec: [2, 5, 10][c.rar] } });
   const mn = def => (def.crea ? K.name(def.id, 0) : T('mon.' + def.id));
   function spawn(fromCrack) {
@@ -78,7 +78,7 @@ const R = (() => {
   function kill(m) {
     m.dead = true; const q = monXY(m);
     G.pressAdd(D.PRESS.kill);
-    const got = G.give(Object.assign({ crystals: 1 + (Math.random() * 3 | 0) }, m.loot)); gainXp(m.xp);
+    const got = G.give(Object.assign({ crystals: Math.random() < 0.5 ? 1 : 0 }, m.loot)); gainXp(m.xp);
     S.cnt.kills++; S.zk[m.z] = (S.zk[m.z] || 0) + 1; G.Q.add('kill', 1);
     const e = S.dex[m.key]; e.k++;
     FX.burst(q.x, q.y - 10, 50, m.def.col, 420); FX.float('+' + fmt(m.xp) + ' XP', q.x, q.y - 70, '#5cff9d', 18);

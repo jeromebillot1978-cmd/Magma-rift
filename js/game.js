@@ -86,7 +86,7 @@ const G = (() => {
     // butin d'exploration (ressource unique de la zone + cristaux), après la découverte guidée
     if (S.onb >= ONB_DONE) {
       if (Math.random() < 0.04 * dropMult()) dropZone(px, py, 1);
-      if (Math.random() < 0.02 * dropMult()) { const c = worldEv() === 'starfall' ? 2 : 1; S.crystals += c; FX.float('+' + c, px, py - 30, D.RES_COL.crystals, 15, 'crystals'); }
+      if (Math.random() < 0.004 * dropMult()) { const c = worldEv() === 'starfall' ? 2 : 1; S.crystals += c; FX.float('+' + c, px, py - 30, D.RES_COL.crystals, 15, 'crystals'); }
     }
     FX.tap(boss ? px : FX.rockX(), boss ? py : FX.rockY(), v, crit, mega, auto);
     if (!auto) Snd.play(crit ? 'smash' : 'pop', crit ? 0.55 : 0.32, crit ? 1.1 : 0.85 + Math.min(0.6, combo / 160) + Math.random() * 0.06);
@@ -101,7 +101,8 @@ const G = (() => {
     if (!onb && Math.random() < D.ROCK.special * (S.titans >= 2 ? 2 : 1)) { const r = Math.random(); kind = r < 0.5 ? 'gold' : r < 0.85 ? 'crystal' : 'fossil'; }
     rock = { hp, max: hp, kind, born: performance.now() };
   }
-  const rockGain = () => Math.max(D.ROCK.min, mpsStable() * D.ROCK.sec) * (tempMult() || 1) * (1 + K.bonus('frap'));
+  // valeur d'une roche = nombre de frappes nécessaires × ~12 % de la production/s (la force des pioches ajoute +10 % par point)
+  const rockGain = () => Math.max(D.ROCK.min, mpsStable() * D.ROCK.perTap * Math.ceil((rock ? rock.max : 4) / rockForce()) * (1 + D.ROCK.forceK * (rockForce() - 1))) * (tempMult() || 1) * (1 + K.bonus('frap'));
   function rockHit(force, auto) {
     if (!rock) newRock();
     rock.hp -= rushOn() ? rock.hp : force * rockForce(); FX.rockHit(auto);
@@ -495,7 +496,7 @@ const G = (() => {
   const chestReady = () => now() >= S.chestAt;
   function openChest() {
     if (!chestReady()) return;
-    const k = (1 + artV('chest')) * (1 + K.bonus('sout') * 0.5), r = { msec: 600, crystals: Math.round(rnd(20, 40)), embers: Math.round(rnd(40, 90)) };
+    const k = (1 + artV('chest')) * (1 + K.bonus('sout') * 0.5), r = { msec: 180, crystals: Math.round(rnd(20, 40)), embers: Math.round(rnd(40, 90)) };
     const got = give(r, k); S.chestAt = now() + D.CHEST_EVERY; S.cnt.chests++; Q.add('chest', 1);
     Snd.play('record', 0.8); Snd.play('coin', 0.7); buzz([30, 30, 60]);
     UI.chest(got, r, k); save();
@@ -556,7 +557,7 @@ const G = (() => {
     const cy = FX.coreY() / Math.max(1, FX.H()), slow = 1 - Math.min(0.6, guardL('pump') * D.GUARD[1].v);
     const o = { type: 'drop', x: 0.5 + rnd(-0.04, 0.04), y: cy - 0.08, vx: rnd(-0.32, 0.32), vy: rnd(-0.8, -0.5), g: D.DROP.grav(difficulty()) * slow, t: 0, life: 30, hp: 1, rot: Math.random() * 6 };
     if (tut) Object.assign(o, { tutDrop: true, kind: 'gold', x: 0.5, vx: 0.04, vy: -0.45, g: 0.16 });
-    else if (S.onb >= ONB_DONE) { const r = Math.random(); o.kind = r < (S.titans > 0 ? D.DROP.titanP : 0) ? 'titan' : r < 0.1 ? 'crystal' : r < 0.18 ? 'gold' : 'normal'; }
+    else if (S.onb >= ONB_DONE) { const r = Math.random(); o.kind = r < (S.titans > 0 ? D.DROP.titanP : 0) ? 'titan' : r < 0.05 ? 'crystal' : r < 0.13 ? 'gold' : 'normal'; }
     else o.kind = 'normal';
     o.gold = o.kind === 'gold';
     objs.push(o); dropSeen = true;
@@ -567,7 +568,7 @@ const G = (() => {
     if (o.tutDrop) { S.onb = 3; onbT = 0; FX.flash('#ffd23a'); UI.toast(T('onb.dropOk'), 'gold'); }
     if (++S.perfectT >= D.DROP.masterCatches) {      // 30 gouttes attrapées → Maître de la Lave
       S.perfectT = 0; S.masterUntil = now() + D.DROP.masterDur * 1000;
-      const got = give({ msec: 120, crystals: 10, embers: 20 }); FX.flash('#ffd23a'); Snd.play('record', 0.9); buzz([40, 40, 80]); UI.master(got);
+      const got = give({ msec: 30, crystals: 5, embers: 20 }); FX.flash('#ffd23a'); Snd.play('record', 0.9); buzz([40, 40, 80]); UI.master(got);
     }
     FX.float('+' + fmt(v), px, py - 20, auto ? '#3ff0ff' : '#ffd23a', auto ? 14 : 18, 'magma');
     if (auto) FX.float(T('dropAuto'), px, py - 44, '#3ff0ff', 11);
