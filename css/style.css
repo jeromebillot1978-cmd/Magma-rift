@@ -570,3 +570,12 @@ body.onb #strip>*{visibility:hidden}
 @media (orientation:portrait){ #rush.on small{display:none} #rush.on{padding:5px 10px} #rush .rm{font-size:20px} #rush .rh b{font-size:12px} #rush .adb{padding:4px 8px;font-size:10px;margin-top:4px}
   #rushGo{padding:7px 10px 6px} #rushGo b{font-size:16px} #rushGo span{font-size:11px} #rush.offer{bottom:8px} }
 #stage.rushOn #onb,#stage.rushOn #toasts{display:none}
+
+#bossHud .hearts{font-size:18px;color:#ff3355;letter-spacing:2px;text-shadow:0 0 8px #ff0030} #bossHud .hearts i{color:rgba(255,255,255,.18);font-style:normal;text-shadow:none}
+#bossHud .ph{font:900 11px var(--fn);color:#ffb0a0}
+
+.art.tier1{box-shadow:0 0 0 2px #c08a50 inset,0 0 10px rgba(192,138,80,.4)} .art.tier2{box-shadow:0 0 0 2px #d8d8e8 inset,0 0 12px rgba(220,220,240,.5)}
+.art.tier3{box-shadow:0 0 0 2px #ffd23a inset,0 0 16px rgba(255,210,60,.7);animation:glow 2s infinite}
+.art{position:relative} .art em{position:absolute;right:2px;bottom:1px;font:900 9px var(--fn);font-style:normal;color:#ffe9a0;text-shadow:0 1px 2px #000}
+body.bossOn #player,body.bossOn #buffs,body.bossOn #combo,body.bossOn #rush{display:none!important}
+@media (orientation:portrait){ body.bossOn #toasts{display:none} }

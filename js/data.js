@@ -15,11 +15,11 @@ D.RES_COL = { magma: '#ff7a1a', embers: '#ffb347', obsidian: '#b48cff', crystals
 // mps = magma/s par niveau · click = puissance de clic par niveau · paliers : production x2
 D.TOOLS = [
   { id: 'pickB', base: 15, mps: 0.5, click: 0.25, icon: 'pick', col: '#c9b8a8' },
-  { id: 'pickO', base: 300, mps: 4, click: 1, icon: 'pick', col: '#b48cff' },
-  { id: 'drillM', base: 5000, mps: 28, click: 0, icon: 'drill', col: '#ff7a1a' },
-  { id: 'drillI', base: 80000, mps: 190, click: 0, icon: 'drill', col: '#ff3d00' },
-  { id: 'extract', base: 1.35e6, mps: 1300, click: 0, icon: 'pump', col: '#ffc23a' },
-  { id: 'titan', base: 2.5e7, mps: 9000, click: 0, icon: 'refinery', col: '#3ff0ff' },
+  { id: 'pickO', base: 300, mps: 4, click: 1, icon: 'drill', col: '#b48cff' },
+  { id: 'drillM', base: 5000, mps: 28, click: 0, icon: 'pump', col: '#ff7a1a' },
+  { id: 'drillI', base: 80000, mps: 190, click: 0, icon: 'refinery', col: '#ff3d00' },
+  { id: 'extract', base: 1.35e6, mps: 1300, click: 0, icon: 'drill', col: '#ffc23a' },
+  { id: 'titan', base: 2.5e7, mps: 9000, click: 0, icon: 'gem', col: '#3ff0ff' },
 ];
 // coût en deux temps : ×1,15 par niveau jusqu'au niveau 10, puis ×1,35
 D.COST_EARLY = 1.15; D.COST_LATE = 1.35; D.COST_SWITCH = 10;
@@ -30,6 +30,8 @@ D.costSum = (base, l, n) => {
   return s;
 };
 D.MILESTONES = [10, 25, 50, 75, 100, 150, 200, 300];
+D.TOOL_EVO = [25, 100, 200];         // évolution visuelle des bâtiments
+D.toolTier = l => D.TOOL_EVO.filter(v => l >= v).length;
 /* ---------- Roches à frapper (le clic rapporte du magma) ---------- */
 // hp = frappes nécessaires · gain = max(min, production × sec) · roche spéciale 1 fois sur 12
 D.ROCK = { hp: z => 4 + Math.floor(z / 2), tutHp: 3, sec: 1.2, min: 5, special: 1 / 12, goldX: 10 };
@@ -85,23 +87,38 @@ D.COLL_TIERS = [{ p: 0.25, prod: 0.1, crystals: 100 }, { p: 0.5, prod: 0.25, cry
 /* ---------- Couche 4 : exploration (8 zones) ---------- */
 D.ZONES = [
   { id: 'crater', cost: 0, res: 'embers', sky: ['#14040a', '#5a1306'], hill: ['#1c0806', '#2c0d08', '#3d130a'], lava: '#ff5a1a', glow: '255,90,20', inst: 1, ev: 'geyser', boss: 'golem' },
-  { id: 'forest', cost: 2.5e4, res: 'embers', sky: ['#0d0504', '#3a1a0a'], hill: ['#140a06', '#1f1009', '#2b160c'], lava: '#ff8a2a', glow: '255,140,40', inst: 1.1, ev: 'cinders', boss: 'ent' },
-  { id: 'canyon', cost: 6e5, res: 'obsidian', sky: ['#1a0604', '#7a2208'], hill: ['#2a0a06', '#3d1008', '#55180a'], lava: '#ff3d00', glow: '255,70,0', inst: 1.2, ev: 'flow', boss: 'worm' },
-  { id: 'cave', cost: 1.5e7, res: 'crystals', sky: ['#04040e', '#102a3a'], hill: ['#0a0e18', '#0f1824', '#152230'], lava: '#3ff0ff', glow: '63,240,255', inst: 1.3, ev: 'echo', boss: 'scorpion' },
-  { id: 'forge', cost: 4e8, res: 'runes', sky: ['#0e0806', '#4a2a0a'], hill: ['#1a1208', '#261a0c', '#332210'], lava: '#ffc23a', glow: '255,194,58', inst: 1.4, ev: 'anvil', boss: 'titan' },
-  { id: 'temple', cost: 1.2e10, res: 'runes', sky: ['#0a040e', '#3a0a3a'], hill: ['#160818', '#200c22', '#2c102e'], lava: '#ff5ad2', glow: '255,90,210', inst: 1.5, ev: 'ritual', boss: 'priest' },
-  { id: 'isle', cost: 4e11, res: 'obsidian', sky: ['#02040a', '#0a1a3a'], hill: ['#05070e', '#0a0d18', '#101426'], lava: '#b48cff', glow: '180,140,255', inst: 1.7, ev: 'tide', boss: 'kraken' },
+  { id: 'forest', cost: 2.5e4, res: 'embers', sky: ['#0d0504', '#3a1a0a'], hill: ['#140a06', '#1f1009', '#2b160c'], lava: '#ff8a2a', glow: '255,140,40', inst: 1.1, ev: 'cinders', boss: 'salamander' },
+  { id: 'canyon', cost: 6e5, res: 'obsidian', sky: ['#1a0604', '#7a2208'], hill: ['#2a0a06', '#3d1008', '#55180a'], lava: '#ff3d00', glow: '255,70,0', inst: 1.2, ev: 'flow', boss: 'golem' },
+  { id: 'cave', cost: 1.5e7, res: 'crystals', sky: ['#04040e', '#102a3a'], hill: ['#0a0e18', '#0f1824', '#152230'], lava: '#3ff0ff', glow: '63,240,255', inst: 1.3, ev: 'echo', boss: 'worm' },
+  { id: 'forge', cost: 4e8, res: 'runes', sky: ['#0e0806', '#4a2a0a'], hill: ['#1a1208', '#261a0c', '#332210'], lava: '#ffc23a', glow: '255,194,58', inst: 1.4, ev: 'anvil', boss: 'kraken' },
+  { id: 'temple', cost: 1.2e10, res: 'runes', sky: ['#0a0a0c', '#3a3434'], hill: ['#121012', '#1c1a1c', '#2a2628'], lava: '#ff5ad2', glow: '255,90,210', inst: 1.5, ev: 'ritual', boss: 'bat' },
+  { id: 'isle', cost: 4e11, res: 'obsidian', sky: ['#02040a', '#0a1a3a'], hill: ['#05070e', '#0a0d18', '#101426'], lava: '#b48cff', glow: '180,140,255', inst: 1.7, ev: 'tide', boss: 'titan' },
   { id: 'rift', cost: 1.5e13, res: 'crystals', sky: ['#000000', '#2a0016'], hill: ['#0a0006', '#14000c', '#200012'], lava: '#ff2a5a', glow: '255,42,90', inst: 2, ev: 'void', boss: 'dragon' },
 ];
 D.ZONE_MULT = 1.35;                    // production x1,35 par zone débloquée
 
 /* ---------- Boss (8 de zone + 2 mondiaux) ---------- */
-D.BOSS_TIME = 30;                      // secondes de combat
+D.BOSS_TIME = 75;                      // secondes de combat
+// combat : 5 cœurs, 3 couloirs, attaques annoncées 1 s avant, point faible x3 après chaque attaque, phases à 60 % et 25 %
+D.BOSS = { hearts: 5, warn: [1.05, 0.95, 0.85], every: [2.4, 1.9, 1.5], weakDur: 1.8, weakR: 46, weakX: 3, shieldK: 0.15, tapK: 0.25, passK: 1, keep: 0.5, laneBand: 0.8 };
+// attaques par boss et par phase : 0 Gardien · 1 Reine Salamandre · 2 Golem (bouclier) · 3 Ver · 4-7 mélange · 8 Jumeaux · 9 Cœur du Rift
+D.BOSS_PAT = [
+  [['slam'], ['slam', 'double'], ['wave', 'double']],
+  [['balls'], ['balls', 'eggs'], ['balls', 'eggs', 'slam']],
+  [['slam'], ['slam', 'weakmove'], ['roll', 'weakmove']],
+  [['burrow'], ['burrow2'], ['collapse', 'burrow2']],
+  [['slam', 'balls'], ['double', 'roll', 'eggs'], ['wave', 'collapse', 'balls']],
+  [['balls', 'burrow'], ['roll', 'balls', 'eggs'], ['collapse', 'double', 'balls']],
+  [['double', 'roll'], ['wave', 'balls'], ['collapse', 'wave', 'eggs']],
+  [['wave', 'balls'], ['roll', 'collapse', 'eggs'], ['collapse', 'wave', 'balls', 'double']],
+  [['double', 'eggs'], ['roll', 'balls', 'eggs'], ['wave', 'collapse', 'double']],
+  [['balls', 'eggs', 'slam'], ['collapse', 'roll', 'eggs'], ['collapse', 'wave', 'balls', 'burrow2']],
+];
 D.BOSS_CD = 10 * 60e3;                 // revanche toutes les 10 min
 D.BOSSES = [
-  ...D.ZONES.map((z, i) => ({ id: 'b' + i, zone: i, hp: Math.max(2500, z.cost * 0.5), shape: z.boss, col: z.lava, reward: { obsidian: 12 * (i + 1), runes: 6 * (i + 1), crystals: 25 + 10 * i } })),
-  { id: 'w0', zone: -1, after: 3, hp: 4e10, shape: 'dragon', col: '#ff2a00', world: true, reward: { obsidian: 300, runes: 150, crystals: 300, souls: 5 } },
-  { id: 'w1', zone: -1, after: 7, hp: 4e15, shape: 'titan', col: '#ff5ad2', world: true, reward: { obsidian: 2000, runes: 1000, crystals: 1500, souls: 25 } },
+  ...D.ZONES.map((z, i) => ({ id: 'b' + i, zone: i, hp: Math.max(3000, (D.ZONES[i + 1] ? D.ZONES[i + 1].cost : z.cost * 30) * 0.25), shape: z.boss, col: z.lava, reward: { obsidian: 12 * (i + 1), runes: 6 * (i + 1), crystals: 25 + 10 * i } })),
+  { id: 'w0', zone: -1, after: 3, hp: 1e9, shape: 'dragon', col: '#ff2a00', world: true, reward: { obsidian: 300, runes: 150, crystals: 300, souls: 5 } },
+  { id: 'w1', zone: -1, after: 7, hp: 2e14, shape: 'priest', col: '#ff2a5a', world: true, final: true, reward: { obsidian: 2000, runes: 1000, crystals: 1500, souls: 25 } },
 ];
 D.BOSS_TROPHY = 0.08;                 // +15 % de production par boss vaincu (1re victoire)
 

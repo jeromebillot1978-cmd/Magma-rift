@@ -3,22 +3,52 @@
         "interstitial": {
             "placementFallback": "rebirth",
             "placements": [
-                { "id": "rebirth" },
-                { "id": "boss" }
+                {
+                    "id": "rebirth"
+                },
+                {
+                    "id": "boss"
+                }
             ]
         },
         "rewarded": {
             "preloadOnStart": "speed_x2",
             "placementFallback": "speed_x2",
             "placements": [
-                { "id": "speed_x2" },
-                { "id": "free_egg" },
-                { "id": "chest_x2" },
-                { "id": "offline_x2" },
-                { "id": "event_x2" },
-                { "id": "loot_x2" },
-                { "id": "revive" }
+                {
+                    "id": "speed_x2"
+                },
+                {
+                    "id": "free_egg"
+                },
+                {
+                    "id": "chest_x2"
+                },
+                {
+                    "id": "offline_x2"
+                },
+                {
+                    "id": "event_x2"
+                },
+                {
+                    "id": "loot_x2"
+                },
+                {
+                    "id": "revive"
+                }
             ]
         }
-    }
+    },
+    "leaderboards": [
+        {
+            "id": "depth",
+            "isMain": true
+        },
+        {
+            "id": "weekly_rush"
+        },
+        {
+            "id": "rift_speed"
+        }
+    ]
 }

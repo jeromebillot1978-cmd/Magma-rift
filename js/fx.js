@@ -398,8 +398,55 @@ const FX = (() => {
     g.globalAlpha = bossA;
     const hs = glowSprite('255,40,40', 160); g.drawImage(hs, x - s * 1.6, y - s * 1.6, s * 3.2, s * 3.2);
     crea(g, b.shape, x + (B && B.hitT > 0 ? rnd(-6, 6) : 0), y, s, tt, b.col, B && B.hitT > 0);
+    if (B && B.shield) { g.strokeStyle = `rgba(160,200,230,${0.35 + 0.15 * Math.sin(tt * 4)})`; g.lineWidth = 5; g.beginPath(); g.arc(x, y, s * 1.15, 0, 7); g.stroke(); }
     g.globalAlpha = 1;
+    if (B) arena(B, x, y, s);
   }
+  /* ---------- Arène de boss : couloirs, attaques annoncées, boules, œufs, point faible, joueur ---------- */
+  const laneX = l => W * (0.2 + 0.3 * l), PY = () => H * 0.9;
+  let bossGeo = { x: 0, y: 0, s: 1 }, laneA = 0;
+  function arena(B, bx, by, s) {
+    bossGeo = { x: bx, y: by, s };
+    const top = H * 0.5;
+    g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(0, H * 0.8, W, H * 0.2);
+    for (let l = 1; l < 3; l++) { g.strokeStyle = 'rgba(255,200,150,.12)'; g.lineWidth = 2; g.beginPath(); g.moveTo(W * l / 3, H * 0.8); g.lineTo(W * l / 3, H); g.stroke(); }
+    for (const a of B.atks) {
+      if (a.done) { const k = Math.max(0, 1 + a.t / 0.35); for (const l of a.lanes) { g.fillStyle = `rgba(255,200,80,${0.5 * k})`; g.fillRect(laneX(l) - W / 6, top, W / 3, H - top); } continue; }
+      const k = 1 - a.t / a.w;
+      for (const l of a.lanes) {
+        g.fillStyle = `rgba(255,30,30,${0.12 + 0.3 * k + 0.08 * Math.sin(tt * 30)})`; g.fillRect(laneX(l) - W / 6 + 3, top, W / 3 - 6, H - top);
+        g.strokeStyle = `rgba(255,60,60,${0.5 + 0.5 * k})`; g.lineWidth = 3; g.strokeRect(laneX(l) - W / 6 + 3, top, W / 3 - 6, H - top);
+        g.fillStyle = '#fff'; g.font = '900 22px Orbitron, sans-serif'; g.textAlign = 'center'; g.fillText('!', laneX(l), H * 0.72);
+      }
+    }
+    for (const bl of B.balls) {
+      const k = Math.min(1, bl.t / bl.dur), x = bx + (laneX(bl.lane) - bx) * k, y = by + (PY() - by) * k * k;
+      g.fillStyle = 'rgba(255,40,40,.25)'; g.beginPath(); g.ellipse(laneX(bl.lane), PY(), 30, 10, 0, 0, 7); g.fill();
+      const hs = glowSprite('255,120,30', 60); g.drawImage(hs, x - 40, y - 40, 80, 80); g.fillStyle = '#ffd23a'; g.beginPath(); g.arc(x, y, 13, 0, 7); g.fill();
+      if (Math.random() < 0.6) part(x, y, rnd(-30, 30), rnd(-80, -20), 0.4, 3, '#ff7a1a', 0);
+    }
+    for (const a of B.adds) {
+      const x = addX(a), y = addY(a), r = 22;
+      g.fillStyle = '#ffb347'; g.strokeStyle = '#5a2008'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(x, y + Math.sin(tt * 10) * 2, r * 0.8, r, 0, 0, 7); g.fill(); g.stroke();
+      g.strokeStyle = '#5cff9d'; g.lineWidth = 4; g.beginPath(); g.arc(x, y, r + 10, -1.57, -1.57 + 6.283 * (1 - a.t / a.life)); g.stroke();
+    }
+    if (B.weak) {
+      const x = bossWX(B.weak), y = bossWY(B.weak), p = 1 + 0.15 * Math.sin(tt * 14);
+      const hs = glowSprite('255,230,90', 60); g.drawImage(hs, x - 50, y - 50, 100, 100);
+      g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 20 * p, 0, 7); g.stroke(); g.fillStyle = '#ffd23a'; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill();
+      g.beginPath(); g.moveTo(x - 30 * p, y); g.lineTo(x - 22, y); g.moveTo(x + 22, y); g.lineTo(x + 30 * p, y); g.moveTo(x, y - 30 * p); g.lineTo(x, y - 22); g.moveTo(x, y + 22); g.lineTo(x, y + 30 * p); g.stroke();
+    }
+    // joueur : bouclier de lave dans son couloir
+    laneA += (laneX(B.lane) - laneA) * 0.35; if (!laneA) laneA = laneX(B.lane);
+    const px = laneA, py = PY();
+    g.globalAlpha = B.inv > 0 && Math.sin(tt * 40) > 0 ? 0.35 : 1;
+    const hs = glowSprite('63,240,255', 50); g.drawImage(hs, px - 45, py - 45, 90, 90);
+    g.fillStyle = '#1a2a3a'; g.strokeStyle = '#3ff0ff'; g.lineWidth = 3; g.beginPath(); g.moveTo(px, py - 24); g.lineTo(px + 20, py - 14); g.lineTo(px + 16, py + 10); g.lineTo(px, py + 22); g.lineTo(px - 16, py + 10); g.lineTo(px - 20, py - 14); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#3ff0ff'; g.beginPath(); g.arc(px, py - 2, 6, 0, 7); g.fill(); g.globalAlpha = 1;
+    g.fillStyle = 'rgba(255,255,255,.35)'; g.font = '700 11px Rajdhani, sans-serif'; g.textAlign = 'center'; g.fillText('◀  ▶', px, py + 40);
+  }
+  const bossWX = w => bossGeo.x + w.x * bossGeo.s, bossWY = w => bossGeo.y + w.y * bossGeo.s;
+  const addX = a => bossGeo.x + a.side * bossGeo.s * 1.25, addY = a => bossGeo.y + bossGeo.s * 0.55;
 
   /* ---------- Monstres sauvages ---------- */
   function monsters() {
@@ -589,7 +636,11 @@ const FX = (() => {
     init(c) { cv = c; g = cv.getContext('2d', { alpha: false }); resize(); },
     resize, draw, tap, float, burst, crea, creaIcon, objXY,
     W: () => W, H: () => H, groundY: () => H * 0.84,
-    rockX: rX, rockY: rY,
+    rockX: rX, rockY: rY, bossWX, bossWY, addX, addY,
+    weakHit(x, y) { burst(x, y, 40, '#ffd23a', 420); flashA = 0.5; flashC = '#ffd23a'; shakeA = Math.max(shakeA, 8); },
+    laneMove() { Snd.play('pop', 0.3, 1.5); },
+    bossImpact(lanes, sh) { for (const l of lanes) { burst(laneX(l), PY(), 26, sh === 'ball' ? '#ffd23a' : '#ff3d00', 380); scorch.push({ x: laneX(l), y: H * 0.86, t: 2 }); } shakeA = Math.max(shakeA, sh === 'collapse' ? 16 : 9); Snd.play('smash', 0.6, 0.6); },
+    bossPhase(ph) { flashA = 1; flashC = '#ff2020'; shakeA = 20; burst(bossGeo.x, bossGeo.y, 120, '#ff3d00', 600); },
     rockHit(auto) { rockS = auto ? Math.max(rockS, 0.4) : 1; squash = Math.min(1, squash + 0.3); const r = rockR(); for (let i = 0; i < (auto ? 2 : 5); i++) part(rX() + rnd(-r, r) * 0.5, rY() + rnd(-r, r) * 0.4, rnd(-160, 160), rnd(-260, -80), 0.6, 2 + Math.random() * 3, Math.random() < 0.5 ? '#3a2218' : '#ffb347', 700); },
     rockBreak(kind, m) {
       const col = RK[kind] || RK.rock, r = rockR(), x = rX(), y = rY();

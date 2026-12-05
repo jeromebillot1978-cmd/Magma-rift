@@ -73,3 +73,20 @@ const PG = (() => {
   };
 })();
 
+
+/* ---------- Classements (Bridge leaderboards) : envoyés si la plateforme les gère, records locaux sinon ---------- */
+const LB = (() => {
+  const B = () => window.bridge;
+  const type = () => { try { return (PG.ready && B().leaderboards && B().leaderboards.type) || 'not_available'; } catch (e) { return 'not_available'; } };
+  const on = () => type() !== 'not_available';
+  function submit(id, score) {
+    if (!on() || !(score > 0)) return;
+    try { B().leaderboards.setScore(id, Math.floor(score)).catch(() => {}); } catch (e) {}
+  }
+  function entries(id) {
+    if (type() !== 'in_game') return Promise.resolve(null);
+    try { return B().leaderboards.getEntries(id).catch(() => null); } catch (e) { return Promise.resolve(null); }
+  }
+  function popup(id) { if (type() === 'native_popup') try { B().leaderboards.showNativePopup(id).catch(() => {}); } catch (e) {} }
+  return { type, on, submit, entries, popup };
+})();

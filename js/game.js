@@ -216,41 +216,132 @@ const G = (() => {
   function lootDouble(loot) { ad('loot_x2', () => { const g = give(Object.assign({}, loot, { egg: 0 })); UI.toast(T('doubled') + ' +' + fmt(g.magma || 0), 'good'); }); }
 
   /* ---------- Boss ---------- */
+  /* ---------- Boss à patterns : 3 couloirs, attaques annoncées, points faibles, 3 phases ---------- */
+  // toucher = frapper · glisser ou toucher la bande du bas = changer de couloir · 5 cœurs
   let boss = null, bossEndT = 0;
   const bossReady = b => {
-    if (b.world) { if (!S.bossWin[D.BOSSES[b.after].id]) return 'lock'; }
+    if (b.world) { if (!S.bossWin[D.BOSSES[b.after].id]) return 'lock'; if (b.final && S.titans < 4) return 'titans'; }
     else if (b.zone >= S.zonesOpen) return 'zone';
+    if (!S.runBoss[b.id]) return 'ok';
     const cd = (S.bossAt[b.id] || 0) + D.BOSS_CD - now(); return cd > 0 ? cd : 'ok';
   };
-  function bossStart(id, force) {
-    const b = D.BOSSES.find(x => x.id === id); if (!b || boss || (!force && bossReady(b) !== 'ok')) return;
-    boss = { b, hp: b.hp, max: b.hp, t: D.BOSS_TIME, revived: false, hitT: 0 };
-    S.bossAt[b.id] = now(); combo = 0; R.clear(); if (!S.dex[b.id]) S.dex[b.id] = { k: 0, seen: now(), best: 0 };
+  const bossIdx = b => (b.depth ? 4 + (b.depth % 4) : b.world ? (b.final ? 9 : 8) : b.zone);
+  function bossStart(id, force, def) {
+    const b = def || D.BOSSES.find(x => x.id === id); if (!b || boss || rushOn() || (!force && !def && bossReady(b) !== 'ok')) return;
+    const keep = def ? 0 : Math.min(b.hp * 0.9, S.bossDmg[b.id] || 0);
+    const hearts = D.BOSS.hearts + K.bossHearts();
+    boss = { b, hp: b.hp - keep, max: b.hp, t: D.BOSS_TIME, revived: false, hitT: 0, dealt: 0, hearts, maxHearts: hearts, lane: 1, inv: 0,
+      phase: 0, atkT: 2, atks: [], balls: [], adds: [], weak: null, pat: D.BOSS_PAT[bossIdx(b)] || D.BOSS_PAT[4], shield: bossIdx(b) === 2, t0: now() };
+    combo = 0; R.clear(); if (!def && !S.dex[b.id]) S.dex[b.id] = { k: 0, seen: now(), best: 0 };
+    for (const o of objs) if (o.type === 'drop') o.dead = true;
     FX.bossIn(b); UI.bossStart(boss); Snd.play('warn', 0.8, 0.7); Snd.play('hit', 0.8, 0.5); buzz(80);
+    if (window.CG) CG.gameplayStart();
   }
+  const bossDmg = () => Math.max(clickVal(), mpsStable() * D.BOSS.tapK) * (1 + artV('boss')) * (1 + K.bonus('boss'));
   function bossHit(v, crit, px, py) {
-    const d = v * (1 + artV('boss')); boss.hp -= d; boss.hitT = 0.15;
+    if (!boss) return;
+    const W = boss.weak, onWeak = W && Math.hypot(px - FX.bossWX(W), py - FX.bossWY(W)) < D.BOSS.weakR;
+    let d = bossDmg() * (crit ? 3 : 1);
+    if (onWeak) { d *= D.BOSS.weakX; boss.weak = null; FX.weakHit(px, py); Snd.play('record', 0.5, 1.5); buzz([20, 20, 40]); FX.float(T('weakHit'), px, py - 50, '#ffd23a', 20); }
+    else if (boss.shield) { d *= D.BOSS.shieldK; FX.float(T('shielded'), px, py - 40, '#9ab0c0', 13); }
+    if (!onWeak) { for (const a of boss.adds) if (!a.dead && Math.hypot(px - FX.addX(a), py - FX.addY(a)) < 46) { a.dead = true; FX.burst(px, py, 20, '#ffb347', 260); Snd.play('pop', 0.6, 1.2); return; } }
+    boss.hp -= d; boss.dealt += d; boss.hitT = 0.15;
     if (boss.hp <= 0) bossWin();
   }
+  /** Changer de couloir (glisser, ou toucher la bande du bas) */
+  function bossLane(l) { if (!boss) return; boss.lane = clamp(l, 0, 2); FX.laneMove(); }
+  function bossSwipe(dir) { if (boss) bossLane(boss.lane + dir); }
+  function bossAttack() {
+    const P = boss.pat[boss.phase], kind = P[Math.random() * P.length | 0], L = () => Math.random() * 3 | 0, warn = D.BOSS.warn[boss.phase];
+    const hit = (lanes, w = warn, sh = 'slam') => boss.atks.push({ lanes, t: w, w, sh });
+    switch (kind) {
+      case 'slam': hit([L()]); break;
+      case 'double': { const a = L(); hit([a]); setTimeout(() => boss && hit([a === 1 ? (Math.random() < 0.5 ? 0 : 2) : 1]), 600); break; }
+      case 'wave': { const safe = L(); hit([0, 1, 2].filter(x => x !== safe), warn * 1.15, 'wave'); break; }
+      case 'roll': { const a = Math.random() < 0.5 ? 0 : 1; hit([a, a + 1], warn * 1.1, 'roll'); break; }
+      case 'burrow': hit([L()], warn * 1.1, 'burrow'); break;
+      case 'burrow2': { hit([L()], warn * 1.1, 'burrow'); setTimeout(() => boss && hit([L()], warn, 'burrow'), 700); break; }
+      case 'collapse': { const safe = L(); hit([0, 1, 2].filter(x => x !== safe), warn * 1.3, 'collapse'); break; }
+      case 'balls': for (let i = 0; i < 3; i++) setTimeout(() => boss && boss.balls.push({ lane: L(), t: 0, dur: 1.25 }), i * 380); break;
+      case 'eggs': for (let i = 0; i < 2; i++) boss.adds.push({ side: i ? 1 : -1, t: 0, life: 4.2, dead: false }); break;
+      case 'weakmove': hit([L()]); boss.weakMove = true; break;
+    }
+    Snd.play('warn', 0.4, 1.1);
+  }
+  function bossHurt() {
+    if (boss.inv > 0) return;
+    boss.hearts--; boss.inv = 0.9; FX.hurt(0.25); Snd.play('hit', 0.7, 1.2); buzz([60, 30, 60]);
+    if (boss.hearts <= 0) bossLose();
+  }
+  function bossTick(dt) {
+    boss.t -= dt; boss.hitT = Math.max(0, boss.hitT - dt); boss.inv = Math.max(0, boss.inv - dt);
+    const k = boss.hp / boss.max, ph = k < 0.25 ? 2 : k < 0.6 ? 1 : 0;
+    if (ph !== boss.phase) { boss.phase = ph; FX.bossPhase(ph); UI.toast(T('bossPhase')[ph - 1], 'bad'); Snd.play('warn', 0.8, 0.6); buzz([80, 40, 80]); }
+    const pass = mpsStable() * tempMult() * D.BOSS.passK * (1 + artV('boss')) * (1 + K.bonus('boss')) * (boss.shield ? 0.25 : 1) * dt;
+    boss.hp -= pass; boss.dealt += pass;
+    boss.atkT -= dt;
+    if (boss.atkT <= 0 && !boss.atks.length) { boss.atkT = D.BOSS.every[boss.phase] * rnd(0.85, 1.15); bossAttack(); }
+    for (const a of boss.atks) {
+      a.t -= dt;
+      if (a.t <= 0 && !a.done) {
+        a.done = true; FX.bossImpact(a.lanes, a.sh);
+        if (a.lanes.includes(boss.lane)) bossHurt();
+        if (!boss) return;
+        // point faible : apparaît après chaque attaque
+        boss.weak = { x: rnd(-0.55, 0.55), y: rnd(-0.45, 0.35), t: D.BOSS.weakDur };
+      }
+    }
+    boss.atks = boss.atks.filter(a => !a.done || a.t > -0.35);
+    for (const bl of boss.balls) { bl.t += dt; if (bl.t >= bl.dur && !bl.done) { bl.done = true; FX.bossImpact([bl.lane], 'ball'); if (bl.lane === boss.lane) bossHurt(); if (!boss) return; } }
+    boss.balls = boss.balls.filter(bl => !bl.done);
+    for (const a of boss.adds) { if (a.dead) continue; a.t += dt; if (a.t >= a.life) { a.dead = true; boss.hp = Math.min(boss.max, boss.hp + boss.max * 0.06); FX.float(T('bossHeal'), FX.coreX(), FX.coreY() - 80, '#5cff9d', 18); } }
+    boss.adds = boss.adds.filter(a => !a.dead);
+    if (boss.weak) { boss.weak.t -= dt; if (boss.weakMove && boss.weak.t > 0.3) { boss.weak.x += Math.sin(now() / 200) * dt * 0.5; } if (boss.weak.t <= 0) boss.weak = null; }
+    if (boss.hp <= 0) bossWin(); else if (boss.t <= 0) bossLose();
+  }
   function bossWin() {
-    const b = boss.b, first = !S.bossWin[b.id]; boss = null;
+    const b = boss.b, first = !S.bossWin[b.id], secs = (now() - boss.t0) / 1000, hearts = boss.hearts; boss = null;
+    if (b.depth) { depthWin(b, secs); return; }
     const r = Object.assign({}, b.reward); if (!first) for (const k in r) r[k] = Math.ceil(r[k] / 2);
     r.msec = (first ? 30 : 10);
-    const got = give(r); S.bossWin[b.id] = 1; S.cnt.bosses++; Q.add('boss', 1); S.dex[b.id].k++; R.gainXp(120 * (b.world ? 20 : b.zone + 1)); if (window.CG) CG.happytime();
+    const got = give(r); S.bossWin[b.id] = 1; S.runBoss[b.id] = 1; S.bossAt[b.id] = now(); delete S.bossDmg[b.id];
+    S.cnt.bosses++; Q.add('boss', 1); S.dex[b.id].k++; R.gainXp(120 * (b.world ? 20 : b.zone + 1)); if (window.CG) CG.happytime();
+    const best = S.rec.boss || {}; const recB = !best[b.id] || secs < best[b.id]; if (recB) { best[b.id] = Math.round(secs * 10) / 10; S.rec.boss = best; }
+    if (hearts === D.BOSS.hearts + K.bossHearts()) S.rec.flawless = Object.assign(S.rec.flawless || {}, { [b.id]: 1 });
+    // créature de boss ou fragment de légendaire
+    const cr = D.CREATURES.find(c => c.src === 'b' + b.zone || c.src === 'f' + b.zone || (b.world && c.src === 'b' + b.id));
+    if (cr) setTimeout(() => (cr.src[0] === 'f' ? K.fragment(cr.id) : K.add(cr.id)), 900);
     FX.bossOut(true); Snd.play('record', 0.9); buzz([60, 40, 120]);
-    UI.bossEnd(true, b, got, first); bossEndT = now();
+    UI.bossEnd(true, b, got, first, false, secs, recB); bossEndT = now();
+    if (b.final && first) setTimeout(() => UI.ending(), 2500);
   }
   function bossLose() {
     const b = boss.b; FX.bossOut(false); Snd.play('penalty', 0.6);
+    if (!b.depth) S.bossDmg[b.id] = Math.max(S.bossDmg[b.id] || 0, (b.hp - Math.max(0, boss.hp)) * D.BOSS.keep);
     UI.bossEnd(false, b, null, false, !boss.revived && PG.rewardedOk());
     pendingRevive = boss; boss = null;
   }
   let pendingRevive = null;
   function bossRevive() {
     if (!pendingRevive || pendingRevive.revived) return;
-    ad('revive', () => { boss = pendingRevive; pendingRevive = null; boss.revived = true; boss.t = 15; FX.bossIn(boss.b); UI.bossStart(boss); UI.closeModal(); });
+    ad('revive', () => { boss = pendingRevive; pendingRevive = null; boss.revived = true; boss.t = Math.max(boss.t, 20); boss.hearts = Math.max(boss.hearts, 0) + 2; boss.inv = 2; boss.atks = []; boss.balls = []; FX.bossIn(boss.b); UI.bossStart(boss); UI.closeModal(); });
   }
+  function bossRetry() { const p = pendingRevive; pendingRevive = null; if (p) setTimeout(() => (p.b.depth ? depthFight() : bossStart(p.b.id, true)), 300); }
   function bossGiveUp() { if (!boss) return; boss.t = 0; }
+
+  /* ---------- Profondeurs : étages infinis après le boss final ---------- */
+  const depthHp = n => D.BOSSES.find(b => b.final).hp * 0.05 * Math.pow(1.6, n - 1);
+  function depthFight() {
+    if (boss || !S.bossWin.w1) return;
+    const n = (S.depth || 0) + 1, z = D.ZONES[(n - 1) % 8];
+    bossStart(null, true, { id: 'd' + n, depth: n, hp: depthHp(n), shape: ['golem', 'worm', 'dragon', 'kraken', 'titan', 'priest', 'bat', 'salamander'][n % 8], col: z.lava, world: n % 5 === 0, reward: {} });
+  }
+  function depthWin(b, secs) {
+    S.depth = b.depth; S.rec.depth = Math.max(S.rec.depth || 0, b.depth);
+    const got = give({ obsidian: 10 + 4 * b.depth, crystals: 15 + 5 * b.depth, msec: 60 }); if (b.depth % 10 === 0) K.hatch(3);
+    FX.bossOut(true); Snd.play('record', 0.9); buzz([60, 40, 120]);
+    UI.depthEnd(b.depth, got, secs); LB.submit('depth', S.rec.depth);
+  }
 
   /* ---------- Couche 2 : outils ---------- */
   const toolCost = (t, n = 1) => D.costSum(t.base, lvl(t.id), n) * (1 - artV('cost'));
@@ -271,9 +362,9 @@ const G = (() => {
     const c = toolCost(t, n); if (c > S.magma) return false;
     const before = msCount(lvl(id));
     S.magma -= c; S.tools[id] += n; S.cnt.levels += n; Q.add('levels', n);
-    const ms = msCount(lvl(id)) > before, first = lvl(id) === n, big = c >= Math.max(60, mpsStable() * 90);
-    if (first || ms || big) {           // gros achat : « Enfin ! Je l'ai débloqué. »
-      UI.bigBuy(id, lvl(id), first ? 'new' : ms ? 'ms' : 'big'); FX.bigBuy(); Snd.play('record', 0.8, 1.05); Snd.play('level', 0.6); buzz([30, 30, 60]);
+    const ms = msCount(lvl(id)) > before, first = lvl(id) === n, big = c >= Math.max(60, mpsStable() * 90), evo = D.toolTier(lvl(id)) > D.toolTier(lvl(id) - n);
+    if (first || ms || big || evo) {           // gros achat : « Enfin ! Je l'ai débloqué. »
+      UI.bigBuy(id, lvl(id), evo ? 'evo' : first ? 'new' : ms ? 'ms' : 'big'); FX.bigBuy(); Snd.play('record', 0.8, 1.05); Snd.play('level', 0.6); buzz([30, 30, 60]);
     } else Snd.play('power', 0.45, 1 + Math.min(0.4, lvl(id) / 400));
     return true;
   }
@@ -298,11 +389,13 @@ const G = (() => {
 
   /* ---------- Couche 4 : zones ---------- */
   function unlockZone(i) {
-    if (i !== S.zonesOpen || i >= D.ZONES.length) return;
+    if (i !== S.zonesOpen || i >= D.ZONES.length || zoneLock(i)) return;
     const c = D.ZONES[i].cost; if (S.magma < c) return;
     S.magma -= c; S.zonesOpen++; S.zone = i; FX.setZone(); R.clear(); Snd.play('record', 0.8); buzz([30, 30, 60]);
     UI.toast(F(T('zoneNew'), { z: T('zones.' + D.ZONES[i].id)[0] }), 'gold');
   }
+  /** Une zone s'ouvre quand le boss de la précédente est vaincu (et le Rift Infernal après 4 Titans) */
+  const zoneLock = i => (i === 7 && S.titans < 4 ? 'titans' : !S.runBoss['b' + (i - 1)] ? 'boss' : '');
   function travel(i) { if (i < S.zonesOpen && i !== S.zone && !boss) { S.zone = i; FX.setZone(); R.clear(); Snd.play('blue', 0.6); } }
 
   /* ---------- Couche 5 : prestige ---------- */
@@ -569,11 +662,7 @@ const G = (() => {
     dropTick(dt);
     for (let i = objs.length - 1; i >= 0; i--) if (objs[i].dead) objs.splice(i, 1);
     // boss
-    if (boss) {
-      boss.t -= dt; boss.hitT = Math.max(0, boss.hitT - dt);
-      boss.hp -= mpsStable() * tempMult() * 3 * (1 + artV('boss')) * dt;
-      if (boss.hp <= 0) bossWin(); else if (boss.t <= 0) bossLose();
-    }
+    if (boss) bossTick(dt);
     secT += dt; if (secT >= 1) { secT = 0; checkAch(); Q.ensure(); }
     saveT += dt; if (saveT > 5) { saveT = 0; save(); }
   }
@@ -583,6 +672,7 @@ const G = (() => {
     if (R.dead) return;
     for (const o of objs) { if (o.dead) continue; const q = FX.objXY(o), r = o.type === 'dragon' ? 70 : o.type === 'bubble' ? 42 : o.type === 'drop' ? (o.tutDrop ? 70 : 46) : o.type === 'egg' ? 70 : 55; if (Math.hypot(q.x - px, q.y - py) < r) { hitObj(o, px, py); return; } }
     if (!boss && R.hit(px, py)) return;
+    if (boss && py > FX.H() * D.BOSS.laneBand) { bossLane(Math.floor(px / FX.W() * 3)); return; }
     tap(px, py, false);
   }
 
@@ -591,7 +681,7 @@ const G = (() => {
     lvl, tal, creaB, artV, achN, trophies, rank, worldEv, msCount, prodMult, tempMult, toolMps, baseMps, mps, mpsStable, clickVal, critChance, critDmg, dropMult,
     get combo() { return combo; }, comboMult, get halted() { return halted; }, fusion, get ev() { return ev; }, objs, get boss() { return boss; },
     earn, give, tap, pointer, vent, catasAd, startEvent, evDouble, lootDouble,
-    bossReady, bossStart, bossRevive, bossGiveUp, toolCost, maxBuy, buyTool, hatch, creaUp, eggAd, forge, unlockZone, travel,
+    zoneLock, bossReady, bossStart, bossRevive, bossRetry, bossGiveUp, bossLane, bossSwipe, depthFight, depthHp, toolCost, maxBuy, buyTool, hatch, creaUp, eggAd, forge, unlockZone, travel,
     soulsGain, rebirth, buyTalent, Q, checkAch, achStat, dailyReady, claimDaily, chestReady, openChest, chestDouble, offline, offCollect, return24,
     ad, speedAd, inter, tick, get adBusy() { return adBusy; },
   };

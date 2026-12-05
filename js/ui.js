@@ -35,9 +35,9 @@ const UI = (() => {
   const lootHtml = got => `<div class="loot">${Object.entries(got).filter(([k, v]) => v && D.RES.includes(k)).map(([k, v]) => `<span>${ic(k)}+${fmt(v)}</span>`).join('')}</div>`;
 
   /* ---------- Noms ---------- */
-  const toolName = id => T('tools.' + id)[0];
+  const toolName = id => { const tr = D.toolTier(G.lvl(id)); return tr ? T('toolEvo.' + id)[tr - 1] : T('tools.' + id)[0]; };
   const creaName = (id, st) => K.name(id, st);
-  const bossName = id => T('bosses.' + id);
+  const bossName = id => (id && id[0] === 'd' ? F(T('depthBoss'), { n: id.slice(1) }) : T('bosses.' + id));
   function qText(q) {
     const n = q.t === 'earn' ? fmt(q.n) : q.n;
     return F(T('q.' + q.t), { n, tool: q.id ? toolName(q.id) : '' });
@@ -126,7 +126,7 @@ const UI = (() => {
     const { t, c, gain, l } = bb, can = c <= S.magma, m = G.mps();
     const left = can ? T('nbReady') : m > 0 ? F(T('eta'), { t: fmtTime((c - S.magma) / m) }) : T('nbTap');
     return `<div class="nextBuy${can ? ' can' : ''}${S.onb === 1 ? ' tutGlow' : ''}" style="--tc:${t.col}"><div class="nbH">${ic('star', 'ic')}${T('nbT')}</div>
-      <div class="nbRow"><div class="art" style="color:${t.col}">${ic(t.icon)}</div><div class="nbI"><b class="nm">${toolName(t.id)}</b><span class="lv">${F(T('lv'), { n: l })} → ${l + 1}</span><div class="nbG">+${fmt(gain)}${T('perSec')}</div></div>
+      <div class="nbRow"><div class="art tier${D.toolTier(l)}" style="color:${t.col}">${ic(t.icon)}</div><div class="nbI"><b class="nm">${toolName(t.id)}</b><span class="lv">${F(T('lv'), { n: l })} → ${l + 1}</span><div class="nbG">+${fmt(gain)}${T('perSec')}</div></div>
       <button class="btn buyBtn nbBtn" data-act="nbuy" data-id="${t.id}" ${can ? '' : 'disabled'}><span class="bl">${T('buy')}</span><span class="bp">${ic('magma', 'ic')}${fmt(c)}</span></button></div>
       <div class="bar need"><i style="width:${Math.min(100, S.magma / c * 100).toFixed(0)}%"></i></div><div class="eta">${left}</div></div>`;
   }
@@ -146,10 +146,11 @@ const UI = (() => {
       const nx = D.MILESTONES.find(m => m > l), prevM = [...D.MILESTONES].reverse().find(m => m <= l) || 0;
       const mpsT = G.toolMps(t) * G.prodMult(), msx = Math.pow(2, G.msCount(l));
       const eff = (t.click ? `+${fmt(t.click * G.prodMult())} ${T('perHit')} · ` : '') + `${fmt(t.mps * msx * G.prodMult())}${T('perSec')}/${T('lv').replace(' {n}', '').toLowerCase()}`;
-      h += `<div class="card${can ? ' can' : ''}" style="--tc:${t.col}"><div class="art" style="color:${t.col}">${ic(t.icon)}</div>
+      const tr = D.toolTier(l), ne = D.TOOL_EVO.find(v => v > l);
+      h += `<div class="card${can ? ' can' : ''}" style="--tc:${t.col}"><div class="art tier${tr}" style="color:${t.col}">${ic(t.icon)}${tr ? `<em>${'I'.repeat(tr + 1)}</em>` : ''}</div>
         <div><b class="nm">${toolName(t.id)}</b><span class="lv">${F(T('lv'), { n: l })}</span>
         <div class="ds">${l ? `<i>${fmt(mpsT)}${T('perSec')}</i> · ` : ''}${eff}</div>
-        <div class="ms">${nx ? F(T('nextMs'), { n: nx }) : T('allMs')}${nx ? `<div class="bar"><i style="width:${((l - prevM) / (nx - prevM) * 100).toFixed(0)}%"></i></div>` : ''}</div></div>
+        <div class="ms">${ne ? F(T('nextEvo'), { n: ne }) + ' · ' : ''}${nx ? F(T('nextMs'), { n: nx }) : T('allMs')}${nx ? `<div class="bar"><i style="width:${((l - prevM) / (nx - prevM) * 100).toFixed(0)}%"></i></div>` : ''}</div></div>
         <div class="cost"><button class="btn buyBtn" data-act="tool" data-id="${t.id}" ${can ? '' : 'disabled'}><span class="bl">${buyN === 1 ? T('buy') : 'x' + n}</span><span class="bp">${ic('magma', 'ic')}${fmt(c)}</span></button><div class="price">${ic('magma', 'ic')}${fmt(c)}</div>${can ? '' : `<div class="bar need"><i style="width:${Math.min(100, S.magma / c * 100).toFixed(0)}%"></i></div><div class="eta">${G.mps() > 0 ? F(T('eta'), { t: fmtTime((c - S.magma) / G.mps()) }) : ''}</div>`}</div></div>`;
     });
     return h;
@@ -207,6 +208,7 @@ const UI = (() => {
     if (st === 'ok') btn = `<button class="btn" data-act="boss" data-id="${b.id}" ${G.boss ? 'disabled' : ''}>${T('bossFight')}</button>`;
     else if (st === 'lock') btn = `<span style="font-size:11px;color:var(--dim)">${F(T('bossLock'), { b: bossName(D.BOSSES[b.after].id) })}</span>`;
     else if (st === 'zone') btn = `${ic('lock')}`;
+    else if (st === 'titans') btn = `<span style="font-size:11px;color:var(--dim)">${F(T('needTitans'), { n: S.titans })}</span>`;
     else btn = `<span style="font-size:11px;color:var(--dim)">${F(T('bossCd'), { t: fmtTime(st / 1000) })}</span>`;
     return `<div class="boss"><img src="${FX.creaIcon(b.shape, b.col, 72)}" alt=""><div class="t"><b>${bossName(b.id)}</b>${ic('skull', 'ic')} ${fmt(b.hp)} ${win ? `<span class="trophy">${ic('trophy', 'ic')}</span>` : ''}</div><div class="bb">${btn}</div></div>`;
   }
@@ -218,6 +220,7 @@ const UI = (() => {
       let st;
       if (here) st = `<button class="btn ghost wide" disabled>${T('zoneHere')}</button>`;
       else if (open) st = `<button class="btn wide" data-act="zgo" data-id="${i}">${T('zoneGo')}</button>`;
+      else if (nx && G.zoneLock(i)) st = `<button class="btn ghost wide" disabled>${ic('lock', 'ic')} ${G.zoneLock(i) === 'titans' ? F(T('needTitans'), { n: S.titans }) : F(T('bossLock'), { b: bossName('b' + (i - 1)) })}</button>`;
       else if (nx) st = `<button class="btn gold wide" data-act="zunlock" data-id="${i}" ${S.magma >= z.cost ? '' : 'disabled'}>${T('zoneUnlock')} · ${ic('magma', 'ic')}${fmt(z.cost)}</button>`;
       else st = `<button class="btn ghost wide" disabled>${ic('lock', 'ic')} ${fmt(z.cost)}</button>`;
       h += `<div class="zn${here ? ' cur' : ''}${open ? '' : ' lock'}" style="--zl:${z.lava}"><div class="za" style="${art}">
@@ -387,9 +390,11 @@ const UI = (() => {
     pl.classList.toggle('low', hpk < 0.25);
     // boss
     const B = G.boss, hud = $('bossHud');
-    if (B) { hud.classList.remove('hidden'); hud.querySelector('b').textContent = bossName(B.b.id); hud.querySelector('.bar i').style.width = Math.max(0, B.hp / B.max * 100) + '%'; hud.querySelector('.hp').textContent = fmt(Math.max(0, B.hp)); hud.querySelector('.tm').textContent = Math.ceil(B.t) + 's'; hud.querySelector('button').textContent = T('bossGiveUp'); }
+    if (B) { const hh = '♥'.repeat(Math.max(0, B.hearts)) + '<i>' + '♥'.repeat(Math.max(0, B.maxHearts - B.hearts)) + '</i>'; const he = hud.querySelector('.hearts'); if (he.innerHTML !== hh) he.innerHTML = hh; hud.querySelector('.ph').textContent = T('phaseL') + ' ' + (B.phase + 1) + '/3';
+      hud.classList.remove('hidden'); hud.querySelector('b').textContent = bossName(B.b.id); hud.querySelector('.bar i').style.width = Math.max(0, B.hp / B.max * 100) + '%'; hud.querySelector('.hp').textContent = fmt(Math.max(0, B.hp)); hud.querySelector('.tm').textContent = Math.ceil(B.t) + 's'; hud.querySelector('button').textContent = T('bossGiveUp'); }
     else hud.classList.add('hidden');
     $('goal').style.display = B ? 'none' : ''; $('mpsBox').style.display = B ? 'none' : '';
+    document.body.classList.toggle('bossOn', !!B);
     // évènement
     if (G.ev && !$('evBanner').classList.contains('hidden')) { const e = G.ev; const i = $('evBanner').querySelector('.bar i'); if (i) i.style.width = Math.max(0, e.t / e.dur * 100) + '%'; }
     rushHud();
@@ -414,10 +419,15 @@ const UI = (() => {
   }
   const closeCatas = () => $('catas').classList.add('hidden');
   function bossStart() { $('evBanner').classList.add('hidden'); }
-  function bossEnd(win, b, got, first, canRevive) {
-    if (win) modal({ title: T('bossWin'), rc: '#ffc23a', html: `<div class="rays"><img class="hero" src="${FX.creaIcon(b.shape, b.col, 160)}" alt=""></div><p><b>${bossName(b.id)}</b></p>${first ? `<p style="color:var(--gold)">${T('bossTrophy')}</p>` : ''}${lootHtml(got)}`, buttons: [{ t: T('claim'), cls: 'gold', fn: () => G.inter('boss') }] });
-    else modal({ title: T('bossLose'), rc: '#ff3355', html: `<img class="hero" style="opacity:.6" src="${FX.creaIcon(b.shape, b.col, 160)}" alt=""><p>${bossName(b.id)}</p>`, buttons: [...(canRevive ? [{ t: T('bossRevive'), ad: true, keep: true, fn: () => G.bossRevive() }] : []), { t: T('close'), cls: 'ghost', fn: () => G.inter('boss') }] });
+  function bossEnd(win, b, got, first, canRevive, secs, rec) {
+    const nz = !b.world && first && b.zone + 1 < 8 ? `<p style="color:#5cff9d">${F(T('zoneOpened'), { z: T('zones.' + D.ZONES[b.zone + 1].id)[0] })}</p>` : '';
+    if (win) modal({ title: T('bossWin'), rc: '#ffc23a', html: `<div class="rays"><img class="hero" src="${FX.creaIcon(b.shape, b.col, 160)}" alt=""></div><p><b>${bossName(b.id)}</b> · ${fmtTime(secs || 0)}${rec ? ` · <b style="color:var(--gold)">${T('newRec')}</b>` : ''}</p>${first ? `<p style="color:var(--gold)">${T('bossTrophy')}</p>` : ''}${nz}${lootHtml(got)}`,
+      buttons: [...(PG.rewardedOk() ? [{ t: T('evDouble'), ad: true, fn: () => G.lootDouble(Object.assign({}, b.reward, { msec: 10 })) }] : []), { t: T('claim'), cls: 'gold', fn: () => G.inter('boss') }] });
+    else modal({ title: T('bossLose'), rc: '#ff3355', html: `<img class="hero" style="opacity:.6" src="${FX.creaIcon(b.shape, b.col, 160)}" alt=""><p>${bossName(b.id)}</p><p style="color:#5cff9d">${b.depth ? '' : T('bossKeep')}</p>`,
+      buttons: [{ t: T('bossRetry'), cls: 'gold', fn: () => G.bossRetry() }, ...(canRevive ? [{ t: T('bossRevive'), ad: true, keep: true, fn: () => G.bossRevive() }] : []), { t: T('close'), cls: 'ghost', fn: () => G.inter('boss') }] });
   }
+  function depthEnd(n, got, secs) { modal({ title: F(T('depthWin'), { n }), rc: '#ff2a5a', html: `<p>${fmtTime(secs)} · ${T('depthRec')} ${S.rec.depth}</p>${lootHtml(got)}`, buttons: [{ t: F(T('depthNext'), { n: n + 1 }), cls: 'gold', fn: () => setTimeout(() => G.depthFight(), 300) }, { t: T('close'), cls: 'ghost' }] }); }
+  function ending() { modal({ title: T('endT'), rc: '#ff2a5a', html: `<div class="rays"><svg style="width:110px;height:110px;color:#ff2a5a"><use href="#i-phoenix"/></svg></div><p>${T('endTxt')}</p>`, buttons: [{ t: T('endBtn'), cls: 'gold' }] }); }
   function loot(type, got, lootDef) {
     modal({ title: T('evLoot'), rc: type === 'dragon' ? '#ff5ad2' : '#ffc23a', html: `<p>${T('ev.' + type)[0]}</p>${lootHtml(got)}`, buttons: [...(PG.rewardedOk() ? [{ t: T('evDouble'), ad: true, fn: () => G.lootDouble(lootDef) }] : []), { t: T('claim'), cls: 'gold' }] });
   }
@@ -493,7 +503,7 @@ const UI = (() => {
   let bigT = 0;
   function bigBuy(id, l, kind) {
     const el = $('bigBuy'); clearTimeout(bigT);
-    el.querySelector('small').textContent = kind === 'new' ? T('bigNew') : kind === 'ms' ? T('bigMs') : T('bigBig');
+    el.querySelector('small').textContent = kind === 'evo' ? T('bigEvo') : kind === 'new' ? T('bigNew') : kind === 'ms' ? T('bigMs') : T('bigBig');
     el.querySelector('b').textContent = toolName(id); el.querySelector('span').textContent = F(T('lv'), { n: l });
     el.classList.add('hidden'); void el.offsetWidth; el.classList.remove('hidden');
     bigT = setTimeout(() => el.classList.add('hidden'), 1800);
@@ -549,7 +559,7 @@ const UI = (() => {
     const pl = $('player'); pl.classList.remove('lvup'); void pl.offsetWidth; pl.classList.add('lvup');
   }
   function dirty() { dirtyF = true; Object.keys(last).forEach(k => { last[k] = ''; }); achHtmlKey = ''; }
-  return { rush, rushEnd, evolve, onbDone, bigBuy, dropCatas, majorEruption, master, death, closeDeath, levelUp, build, update, toast, rewardFx, rewardTxt, modal, closeModal, eventBanner, catastrophe, closeCatas, bossStart, bossEnd, loot, hatch, forged, chest, offline, achToast, dirty, setTab, get tab() { return tab; } };
+  return { depthEnd, ending, rush, rushEnd, evolve, onbDone, bigBuy, dropCatas, majorEruption, master, death, closeDeath, levelUp, build, update, toast, rewardFx, rewardTxt, modal, closeModal, eventBanner, catastrophe, closeCatas, bossStart, bossEnd, loot, hatch, forged, chest, offline, achToast, dirty, setTab, get tab() { return tab; } };
 })();
 /* Raccourci utilisé par la couche Playgama */
 const toast = (m, k) => UI.toast(m, k);

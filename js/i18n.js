@@ -282,3 +282,27 @@ Object.assign(TXT.fr, {
 });
 Object.assign(TXT.en, { rushT: 'MAGMA RUSH!', rushOffer: 'TAP TO START · 25 s, everything x3', rushHeat: 'Hit faster: the heat raises the multiplier up to x5. At 100 % the volcano explodes in a bonus!', rushAd: 'AD · +15 s OF RUSH', rushExt: 'Rush extended by 15 s!', rushDone: 'Rush over!', rushBoom: 'BOOM! Rush exploded!', rushDrops: '{n} drops', newRec: 'NEW RECORD!' });
 Object.assign(TXT.fr, { rushT: 'RUÉE MAGMATIQUE !', rushOffer: 'TOUCHE POUR LANCER · 25 s, tout x3', rushHeat: 'Frappe vite : la chaleur fait monter le multiplicateur jusqu\'à x5. À 100 %, le volcan explose en bonus !', rushAd: 'PUB · +15 s DE RUÉE', rushExt: 'Ruée prolongée de 15 s !', rushDone: 'Ruée terminée !', rushBoom: 'BOUM ! La Ruée explose !', rushDrops: '{n} gouttes', newRec: 'NOUVEAU RECORD !' });
+Object.assign(TXT.en, {
+  zones: { crater: ['Active Crater', 'Embers'], forest: ['Charred Forest', 'Embers x2'], canyon: ['Lava Canyon', 'Obsidian'], cave: ['Crystal Cave', 'Fire Crystals'], forge: ['Magma Temple', 'Runes'], temple: ['Ashlands', 'Runes x2'], isle: ['Volcanic Rift', 'Obsidian x3'], rift: ['Infernal Rift', 'Crystals x3'] },
+  bosses: { b0: 'Crater Warden', b1: 'Salamander Queen', b2: 'Basalt Golem', b3: 'Deep Worm', b4: 'Lava Hydra', b5: 'Black Phoenix', b6: 'Cursed Smith', b7: 'Primordial Dragon', w0: 'Magma Twins', w1: 'Heart of the Rift' },
+  tools: { pickB: ['Basalt Pickaxe', 'Stronger hits on rocks'], pickO: ['Drill', 'Rocks crack faster'], drillM: ['Lava Pump', 'Steady flow of magma'], drillI: ['Foundry', 'Smelts magma at scale'], extract: ['Excavator', 'Digs the deep chamber'], titan: ['Artificial Heart', 'A second heart for the volcano'] },
+  toolEvo: { pickB: ['Iron Pickaxe', 'Obsidian Pickaxe', 'Runic Pickaxe'], pickO: ['Twin Drill', 'Steam Drill', 'Inferno Drill'], drillM: ['Triple Pump', 'Giant Pump', 'Titanic Pump'], drillI: ['Foundry II', 'Blast Furnace', 'Titan Forge'], extract: ['Excavator II', 'Tunnel Borer', 'Devourer'], titan: ['Heart II', 'Twin Heart', 'Underground Sun'] },
+  bigEvo: 'EVOLUTION!', nextEvo: 'evolves Lv {n}',
+  mapTxt: 'Defeat each zone boss to open the next zone. Every zone: production x1.35, new creatures, a unique boss.',
+  zoneOpened: 'New zone available: {z}!', needTitans: 'Awaken 4 Titans ({n}/4)',
+  bossTap: 'TAP TO HIT · SWIPE TO DODGE', bossPhase: ['PHASE 2: THE BOSS IS ENRAGED!', 'FINAL PHASE!'], phaseL: 'Phase', weakHit: 'WEAK POINT x3!', shielded: 'SHIELD', bossHeal: 'BOSS HEALS', bossKeep: '50 % of your damage is kept for the next try.', bossRetry: 'RETRY NOW', bossRevive: 'AD · +2 HEARTS',
+  depthBoss: 'Depth {n} Guardian', depthWin: 'DEPTH {n} CLEARED!', depthRec: 'Record:', depthNext: 'DEPTH {n}',
+  endT: 'THE RIFT IS SEALED', endTxt: 'The Heart of the Rift is defeated. The four Titans watch over the volcano again, and the magma flows in peace. But deep below, something stirs… The Depths are open: how far can you go?', endBtn: 'TO THE DEPTHS!',
+});
+Object.assign(TXT.fr, {
+  zones: { crater: ['Cratère Actif', 'Braises'], forest: ['Forêt Calcinée', 'Braises x2'], canyon: ['Canyon de Lave', 'Obsidienne'], cave: ['Grotte Cristalline', 'Cristaux de feu'], forge: ['Temple du Magma', 'Runes'], temple: ['Terres de Cendres', 'Runes x2'], isle: ['Rift Volcanique', 'Obsidienne x3'], rift: ['Rift Infernal', 'Cristaux x3'] },
+  bosses: { b0: 'Gardien du Cratère', b1: 'Reine Salamandre', b2: 'Golem de Basalte', b3: 'Ver des Profondeurs', b4: 'Hydre de Lave', b5: 'Phénix Noir', b6: 'Forgeron Maudit', b7: 'Dragon Primordial', w0: 'Jumeaux Magmatiques', w1: 'Cœur du Rift' },
+  tools: { pickB: ['Pioche Basalte', 'Frappes plus fortes sur les roches'], pickO: ['Foreuse', 'Les roches cèdent plus vite'], drillM: ['Pompe à Lave', 'Flux continu de magma'], drillI: ['Fonderie', 'Fond le magma en masse'], extract: ['Excavatrice', 'Creuse la chambre profonde'], titan: ['Cœur Artificiel', 'Un second cœur pour le volcan'] },
+  toolEvo: { pickB: ['Pioche de fer', 'Pioche d\'obsidienne', 'Pioche runique'], pickO: ['Foreuse double', 'Foreuse à vapeur', 'Foreuse infernale'], drillM: ['Pompe triple', 'Pompe géante', 'Pompe titanesque'], drillI: ['Fonderie II', 'Haut-fourneau', 'Forge des Titans'], extract: ['Excavatrice II', 'Tunnelier', 'Dévoreuse'], titan: ['Cœur II', 'Double cœur', 'Soleil souterrain'] },
+  bigEvo: 'ÉVOLUTION !', nextEvo: 'évolue niv. {n}',
+  mapTxt: 'Bats le boss de chaque zone pour ouvrir la suivante. Chaque zone : production x1,35, nouvelles créatures, un boss unique.',
+  zoneOpened: 'Nouvelle zone disponible : {z} !', needTitans: 'Réveille 4 Titans ({n}/4)',
+  bossTap: 'TOUCHE POUR FRAPPER · GLISSE POUR ESQUIVER', bossPhase: ['PHASE 2 : LE BOSS ENRAGE !', 'PHASE FINALE !'], phaseL: 'Phase', weakHit: 'POINT FAIBLE x3 !', shielded: 'BOUCLIER', bossHeal: 'LE BOSS SE SOIGNE', bossKeep: '50 % de tes dégâts sont gardés pour la prochaine tentative.', bossRetry: 'RÉESSAYER', bossRevive: 'PUB · +2 CŒURS',
+  depthBoss: 'Gardien des Profondeurs {n}', depthWin: 'PROFONDEUR {n} VAINCUE !', depthRec: 'Record :', depthNext: 'PROFONDEUR {n}',
+  endT: 'LE RIFT EST SCELLÉ', endTxt: 'Le Cœur du Rift est vaincu. Les quatre Titans veillent de nouveau sur le volcan et le magma coule en paix. Mais tout au fond, quelque chose remue… Les Profondeurs sont ouvertes : jusqu\'où iras-tu ?', endBtn: 'VERS LES PROFONDEURS !',
+});

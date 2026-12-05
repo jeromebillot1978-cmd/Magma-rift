@@ -26,6 +26,11 @@ function start() {
     const r = cv.getBoundingClientRect(); G.pointer(e.clientX - r.left, e.clientY - r.top);
   });
   window.addEventListener('pointerdown', () => { Snd.init(); Snd.startMusic(); }, { once: true });
+  // boss : glisser à gauche / à droite pour changer de couloir (flèches au clavier)
+  let sw = null;
+  cv.addEventListener('pointerdown', e => { sw = { x: e.clientX, y: e.clientY }; });
+  window.addEventListener('pointerup', e => { if (!sw || !G.boss) { sw = null; return; } const dx = e.clientX - sw.x, dy = e.clientY - sw.y; sw = null; if (Math.abs(dx) > 35 && Math.abs(dx) > Math.abs(dy)) G.bossSwipe(dx > 0 ? 1 : -1); });
+  window.addEventListener('keydown', e => { if (!G.boss) return; if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'q') G.bossSwipe(-1); if (e.key === 'ArrowRight' || e.key === 'd') G.bossSwipe(1); });
   window.addEventListener('contextmenu', e => e.preventDefault());
   // Pause et son imposés par la plateforme
   PG.onPause(p => { paused = p; lastFrame = performance.now(); if (p) save(); });
