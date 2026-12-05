@@ -44,7 +44,7 @@ const TXT = {
     talents: { speed: ['Speed', '+15 % production'], crit: ['Criticals', '+1 % chance, +20 % damage'], luck: ['Luck', 'Rarer eggs, +8 % loot'], disc: ['Discovery', 'More events, +10 % zone resources'], off: ['Offline', '+1 h and +5 % while away'] },
     questsT: 'QUESTS', mainQ: 'STORY', dailyQ: 'DAILY', weeklyQ: 'WEEKLY', resetIn: 'resets in {t}', allMain: 'Story complete! Keep conquering the volcano.',
     q: {
-      clicks: 'Tap the magma {n} times', tool: 'Get {tool} to level {n}', combo: 'Reach a combo of {n}', bubble: 'Pop {n} magma bubble', vent: 'Use the vent {n} time', earn: 'Earn {n} magma in total',
+      clicks: 'Hit the rock {n} times', tool: 'Get {tool} to level {n}', combo: 'Reach a combo of {n}', bubble: 'Pop {n} magma bubble', vent: 'Use the vent {n} time', earn: 'Earn {n} magma in total',
       earnT: 'Produce {n}s worth of magma', egg: 'Hatch {n} egg(s)', crit: 'Land {n} critical hits', zone: 'Unlock {n} zones', boss: 'Win {n} boss fight(s)', chest: 'Open {n} chest(s)', clvl: 'Level up a creature {n} time(s)',
       event: 'Catch {n} event(s)', artifact: 'Forge {n} artifact', prestige: 'Do {n} volcanic rebirth', talent: 'Buy {n} talent levels', levels: 'Buy {n} tool levels', zevent: 'Find {n} zone treasure(s)', play: 'Play for {n} seconds', kill: 'Defeat {n} wild monsters',
     },
@@ -121,7 +121,7 @@ const TXT = {
     talents: { speed: ['Vitesse', '+15 % de production'], crit: ['Critiques', '+1 % de chance, +20 % de dégâts'], luck: ['Chance', 'Œufs plus rares, +8 % de butin'], disc: ['Découverte', 'Plus d\'évènements, +10 % de ressources de zone'], off: ['Hors ligne', '+1 h et +5 % pendant l\'absence'] },
     questsT: 'QUÊTES', mainQ: 'HISTOIRE', dailyQ: 'DU JOUR', weeklyQ: 'DE LA SEMAINE', resetIn: 'nouvelles dans {t}', allMain: 'Histoire terminée ! Continue à conquérir le volcan.',
     q: {
-      clicks: 'Touche le magma {n} fois', tool: 'Monte {tool} au niveau {n}', combo: 'Atteins un combo de {n}', bubble: 'Éclate {n} bulle de magma', vent: 'Utilise l\'évent {n} fois', earn: 'Gagne {n} de magma au total',
+      clicks: 'Frappe la roche {n} fois', tool: 'Monte {tool} au niveau {n}', combo: 'Atteins un combo de {n}', bubble: 'Éclate {n} bulle de magma', vent: 'Utilise l\'évent {n} fois', earn: 'Gagne {n} de magma au total',
       earnT: 'Produis {n} s de magma', egg: 'Fais éclore {n} œuf(s)', crit: 'Réussis {n} coups critiques', zone: 'Débloque {n} zones', boss: 'Gagne {n} combat(s) de boss', chest: 'Ouvre {n} coffre(s)', clvl: 'Monte une créature de niveau {n} fois',
       event: 'Attrape {n} évènement(s)', artifact: 'Forge {n} artefact', prestige: 'Fais {n} renaissance volcanique', talent: 'Achète {n} niveaux de talent', levels: 'Achète {n} niveaux d\'outils', zevent: 'Trouve {n} trésor(s) de zone', play: 'Joue {n} secondes', kill: 'Bats {n} monstres sauvages',
     },
@@ -161,3 +161,35 @@ const TXT = {
 let LANG = 'en';
 const T = k => { const g = o => k.split('.').reduce((a, p) => (a == null ? a : a[p]), o); const v = g(TXT[LANG]); return v !== undefined ? v : g(TXT.en); };
 const F = (s, o) => String(s).replace(/\{(\w+)\}/g, (m, k) => (k in o ? o[k] : m));
+
+/* ---------- 3.0 : roches, découverte guidée, prochain achat, gouttes bonus ---------- */
+Object.assign(TXT.en, {
+  onb: {
+    s0: 'Tap the rock to break it!', s1: 'Buy your first pickaxe: it mines for you!', s2: 'Catch the golden drop! Missing it costs nothing.', s3: 'An egg! Tap it to hatch your first creature.',
+    dropOk: 'Drops are a bonus: catch them for extra magma!', dropMiss: 'No problem: missed drops never cost anything.',
+    doneT: 'SALAMANDER HATCHED!', doneTxt: 'Creatures help you forever. Your Salamander picks up the drops you miss. New tabs are unlocked: explore!', doneBtn: 'LET\'S GO!',
+  },
+  rock: { gold: 'GOLDEN ROCK x10!', crystal: 'CRYSTAL ROCK!', fossil: 'FOSSIL EGG!' },
+  nbT: 'NEXT RECOMMENDED BUY', nbReady: 'Available now!', nbTap: 'Break rocks to earn magma', showAll: 'All tools', hideAll: 'Hide tools',
+  rockInfo: 'Strength {n} · rock +{m}',
+  tapHint: 'TAP THE ROCK',
+  dropLost: '', dropHint: 'Golden drops are a bonus: catch them for extra magma!',
+  guardT: 'DROP COLLECTORS', guardTxt: 'They catch bonus drops for you. Auto-catch: {p} %',
+  masterTxt: '30 drops caught: +50 % production for 2 min + bonus chest!',
+  welcome: 'Break rocks, buy tools and collect creatures. Nothing is ever lost!',
+});
+Object.assign(TXT.fr, {
+  onb: {
+    s0: 'Frappe la roche pour la casser !', s1: 'Achète ta première pioche : elle mine pour toi !', s2: 'Attrape la goutte dorée ! La rater ne coûte rien.', s3: 'Un œuf ! Touche-le pour faire éclore ta première créature.',
+    dropOk: 'Les gouttes sont un bonus : attrape-les pour gagner plus de magma !', dropMiss: 'Pas grave : une goutte ratée ne coûte jamais rien.',
+    doneT: 'SALAMANDRE ÉCLOSE !', doneTxt: 'Les créatures t\'aident pour toujours. Ta Salamandre ramasse les gouttes que tu rates. De nouveaux onglets sont débloqués : explore !', doneBtn: 'C\'EST PARTI !',
+  },
+  rock: { gold: 'ROCHE DORÉE x10 !', crystal: 'ROCHE DE CRISTAL !', fossil: 'ŒUF FOSSILE !' },
+  nbT: 'PROCHAIN ACHAT RECOMMANDÉ', nbReady: 'Disponible !', nbTap: 'Casse des roches pour gagner du magma', showAll: 'Tous les outils', hideAll: 'Masquer les outils',
+  rockInfo: 'Force {n} · roche +{m}',
+  tapHint: 'FRAPPE LA ROCHE',
+  dropLost: '', dropHint: 'Les gouttes dorées sont un bonus : attrape-les pour gagner plus !',
+  guardT: 'COLLECTEURS DE GOUTTES', guardTxt: 'Ils attrapent les gouttes bonus pour toi. Récupération auto : {p} %',
+  masterTxt: '30 gouttes attrapées : +50 % de production pendant 2 min + coffre bonus !',
+  welcome: 'Casse des roches, achète des outils et collectionne des créatures. Tu ne perds jamais rien !',
+});

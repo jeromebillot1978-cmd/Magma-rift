@@ -34,7 +34,7 @@ function start() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else lastFrame = performance.now(); });
   window.addEventListener('pagehide', save);
   UI.update();
-  if (loaded) G.offline(); else UI.toast(T('welcome'), 'gold');
+  if (loaded) G.offline();
   S.last = now(); save();
   requestAnimationFrame(frame);
 }

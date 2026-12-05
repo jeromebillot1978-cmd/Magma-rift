@@ -14,15 +14,25 @@ D.RES_COL = { magma: '#ff7a1a', embers: '#ffb347', obsidian: '#b48cff', crystals
 /* ---------- Couche 2 : outils ---------- */
 // mps = magma/s par niveau · click = puissance de clic par niveau · paliers : production x2
 D.TOOLS = [
-  { id: 'pickB', base: 20, mps: 0.175, click: 0.25, icon: 'pick', col: '#c9b8a8' },
-  { id: 'pickO', base: 400, mps: 1.4, click: 1, icon: 'pick', col: '#b48cff' },
-  { id: 'drillM', base: 1600, mps: 8.4, click: 0, icon: 'drill', col: '#ff7a1a' },
-  { id: 'drillI', base: 20000, mps: 60, click: 0, icon: 'drill', col: '#ff3d00' },
-  { id: 'extract', base: 2.6e5, mps: 420, click: 0, icon: 'pump', col: '#ffc23a' },
-  { id: 'titan', base: 4e6, mps: 3150, click: 0, icon: 'refinery', col: '#3ff0ff' },
+  { id: 'pickB', base: 15, mps: 0.5, click: 0.25, icon: 'pick', col: '#c9b8a8' },
+  { id: 'pickO', base: 300, mps: 4, click: 1, icon: 'pick', col: '#b48cff' },
+  { id: 'drillM', base: 5000, mps: 28, click: 0, icon: 'drill', col: '#ff7a1a' },
+  { id: 'drillI', base: 80000, mps: 190, click: 0, icon: 'drill', col: '#ff3d00' },
+  { id: 'extract', base: 1.35e6, mps: 1300, click: 0, icon: 'pump', col: '#ffc23a' },
+  { id: 'titan', base: 2.5e7, mps: 9000, click: 0, icon: 'refinery', col: '#3ff0ff' },
 ];
-D.TOOL_GROWTH = 1.45;              // coût = base × 1,45^niveau (économie ralentie)
+// coût en deux temps : ×1,15 par niveau jusqu'au niveau 10, puis ×1,35
+D.COST_EARLY = 1.15; D.COST_LATE = 1.35; D.COST_SWITCH = 10;
+D.costSum = (base, l, n) => {
+  const a = D.COST_EARLY, b = D.COST_LATE, k = D.COST_SWITCH, end = l + n; let s = 0;
+  const e0 = l, e1 = Math.min(end, k); if (e1 > e0) s += base * (Math.pow(a, e1) - Math.pow(a, e0)) / (a - 1);
+  const l0 = Math.max(l, k); if (end > l0) s += base * Math.pow(a, k) * (Math.pow(b, end - k) - Math.pow(b, l0 - k)) / (b - 1);
+  return s;
+};
 D.MILESTONES = [10, 25, 50, 75, 100, 150, 200, 300];
+/* ---------- Roches à frapper (le clic rapporte du magma) ---------- */
+// hp = frappes nécessaires · gain = max(min, production × sec) · roche spéciale 1 fois sur 12
+D.ROCK = { hp: z => 4 + Math.floor(z / 2), tutHp: 3, sec: 1.2, min: 5, special: 1 / 12, goldX: 10 };
 D.CLICK_FROM_MPS = 0.02;          // chaque clic vaut aussi 3 % de la production/s
 
 /* ---------- Couche 3 : créatures du magma (collection) ---------- */
@@ -124,7 +134,7 @@ D.RETURN_24H = { crystals: 60, egg: 1, msec: 900 };
 D.MAIN = [
   { t: 'clicks', n: 15, r: { magma: 40 } }, { t: 'tool', id: 'pickB', n: 3, r: { magma: 60 } }, { t: 'combo', n: 15, r: { crystals: 10 } },
   { t: 'bubble', n: 1, r: { crystals: 10 } }, { t: 'tool', id: 'pickB', n: 10, r: { msec: 60 } }, { t: 'tool', id: 'pickO', n: 1, r: { crystals: 15 } },
-  { t: 'vent', n: 1, r: { embers: 25 } }, { t: 'earn', n: 5e3, r: { crystals: 20 } }, { t: 'egg', n: 1, r: { embers: 40 } },
+  { t: 'drop', n: 5, r: { embers: 25 } }, { t: 'earn', n: 5e3, r: { crystals: 20 } }, { t: 'egg', n: 1, r: { embers: 40 } },
   { t: 'tool', id: 'drillM', n: 1, r: { msec: 120 } }, { t: 'crit', n: 25, r: { crystals: 20 } }, { t: 'zone', n: 2, r: { crystals: 30 } },
   { t: 'boss', n: 1, r: { embers: 60 } }, { t: 'zevent', n: 1, r: { crystals: 20 } }, { t: 'clvl', n: 1, r: { msec: 300 } },
   { t: 'tool', id: 'drillI', n: 1, r: { crystals: 30 } }, { t: 'event', n: 2, r: { embers: 80 } }, { t: 'zone', n: 3, r: { crystals: 40 } },
@@ -178,19 +188,19 @@ D.MONSTERS = [
 ];
 D.MON_HP_Z = 2.2; D.MON_DMG_Z = 1.7; D.MON_XP_Z = 1.6; D.MON_LOOT_Z = 1.5;
 D.MON_TIER_KILLS = 25; D.MON_TIER_HP = 1.15; D.MON_TIER_DMG = 1.08;   // progression infinie : chaque palier de 25 victoires renforce la zone
-D.MON_ATK_EVERY = 1.6; D.MON_SPAWN = [14, 26];
+D.MON_ATK_EVERY = 1.6; D.MON_SPAWN = [60, 90]; D.MON_STAY = 14;   // un monstre toutes les 60 à 90 s, reste 14 s puis repart
 D.DEX = [...D.ZONES.flatMap((z, zi) => D.MONSTERS.map(m => ({ key: m.id + '@' + zi, m: m.id, z: zi }))), ...D.BOSSES.map(b => ({ key: b.id, boss: b.id }))];
 D.DEX_ATK = 0.01;
 D.DEATH_LOSS = 0.1;
 
 /* =========================================================
-   PÉNALITÉ DE CHUTE DE MAGMA
+   GOUTTES DE MAGMA : bonus à attraper, jamais punition
    ========================================================= */
 D.DROP = {
-  every: z => Math.max(0.8, 2 - 0.12 * z),          // secondes entre deux gouttes (z = niveau de difficulté)
-  burst: 0.25,                                       // chance d'une salve de 2 à 3 gouttes
+  every: z => Math.max(2.5, 4 - 0.15 * z),          // secondes entre deux gouttes (z = niveau de difficulté)
+  burst: 0.12,                                       // chance d'une salve de 2 à 3 gouttes
   grav: z => 0.55 + 0.05 * z,                         // gravité (écran / s²)
-  ground: 0.84, value: 0.45, dangerPerLoss: 0.5, dangerDecay: 0.04,
+  ground: 0.84, value: 1.0, missedBySala: 0.5, masterCatches: 30, dangerPerLoss: 0.5, dangerDecay: 0.04,
   malus: [[90, 0.5], [75, 0.25], [50, 0.15], [25, 0.05]],   // seuil de danger → perte de production
   catasFrom: 50, catasChance: 0.18, explosionLoss: 0.05, fireMult: 0.7, fireDur: 30, collapseDur: 45,
   majorLoss: 0.1, majorReset: 40, perfectTime: 300, masterDur: 120, masterMult: 1.5, autoCap: 0.85,

@@ -497,3 +497,33 @@ button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
   .cost{min-width:92px}
   .tab{font-size:10px}
 }
+
+/* ===== 3.0 : plus de jauge de danger, découverte guidée, prochain achat ===== */
+#danger,#instBox,#vent,#sDanger,.hpb{display:none!important}
+.xpb{height:12px}
+#onb{left:50%;top:14px;transform:translateX(-50%);z-index:6;max-width:min(92%,440px);padding:10px 16px;border-radius:16px;text-align:center;
+  font:800 16px var(--fb);line-height:1.25;color:#fff;background:rgba(20,8,6,.9);border:2px solid var(--gold);box-shadow:0 0 22px rgba(255,194,58,.45);animation:onbIn .4s, glow 1.4s infinite}
+#onb::after{content:'';position:absolute;left:50%;bottom:-9px;width:14px;height:14px;transform:translateX(-50%) rotate(45deg);background:rgba(20,8,6,.9);border-right:2px solid var(--gold);border-bottom:2px solid var(--gold)}
+@keyframes onbIn{from{opacity:0;transform:translate(-50%,-10px)}to{opacity:1;transform:translate(-50%,0)}}
+body.onb .tab:not([data-tab="tools"]),body.onb #btnDaily,body.onb #btnChest,body.onb #goal,body.onb #sGoal,body.onb #player,body.onb #resList{visibility:hidden}
+body.onb #strip>*{visibility:hidden}
+.nextBuy{position:relative;margin-top:6px;padding:10px 12px 8px;border-radius:16px;background:linear-gradient(180deg,rgba(60,24,10,.9),rgba(24,10,6,.92));border:2px solid color-mix(in srgb,var(--tc) 55%,transparent)}
+.nextBuy.can{border-color:var(--gold);box-shadow:0 0 16px rgba(255,194,58,.35)}
+.nextBuy.tutGlow{animation:glow 1s infinite}
+.nextBuy.tutGlow .nbBtn:not(:disabled){animation:urge .5s infinite alternate}
+.nextBuy.pop{animation:cardpop .35s}
+.nbH{display:flex;align-items:center;gap:6px;font:900 11px var(--fn);letter-spacing:1px;color:var(--gold);margin-bottom:6px}
+.nbH .ic{width:14px;height:14px}
+.nbRow{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:10px}
+.nbRow .art{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:rgba(0,0,0,.35)}
+.nbRow .art .ico{width:32px;height:32px}
+.nbI .nm{font-size:16px} .nbI .lv{margin-left:6px;font:800 12px var(--fn);color:var(--dim)}
+.nbG{font:900 18px var(--fn);color:#5cff9d;margin-top:2px}
+.nbBtn{min-width:104px;min-height:54px}
+.nextBuy .bar{margin-top:8px;height:6px}
+.nextBuy .eta{text-align:right;font:800 12px var(--fb);color:var(--dim);margin-top:3px}
+.nextBuy.can .eta{color:var(--gold)}
+.allT{width:100%;margin-top:8px;padding:10px;border-radius:12px;background:rgba(0,0,0,.35);border:1px solid var(--line);color:#ffcf9a;font:800 13px var(--fb);cursor:pointer}
+@keyframes cardpop{0%{transform:scale(1)}40%{transform:scale(1.03)}100%{transform:scale(1)}}
+@media (orientation:portrait){ #onb{top:10px;font-size:15px} }
+@media (orientation:landscape) and (max-height:540px){ #onb{top:6px;font-size:13px;padding:6px 12px} .nbRow{grid-template-columns:40px minmax(0,1fr) auto} .nbRow .art{width:40px;height:40px} .nbBtn{min-height:44px} }

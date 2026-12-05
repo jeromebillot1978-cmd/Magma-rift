@@ -5,7 +5,7 @@
    ========================================================= */
 const R = (() => {
   const mons = [];
-  let spawnT = 8, bombT = 2, invulT = 0, dead = false, cause = '', burnFx = 0, hurtCd = 0;
+  let spawnT = 30, bombT = 2, invulT = 0, dead = false, cause = '', burnFx = 0, hurtCd = 0;
 
   /* ---------- Statistiques du joueur ---------- */
   const lv = () => S.pl.lv;
@@ -71,7 +71,8 @@ const R = (() => {
   }
   function kill(m) {
     m.dead = true; const q = monXY(m);
-    const got = G.give(m.loot); gainXp(m.xp);
+    const got = G.give(Object.assign({ crystals: 1 + (Math.random() * 3 | 0) }, m.loot)); gainXp(m.xp);
+    if (Math.random() < 0.12 + 0.05 * m.def.rar) setTimeout(() => G.hatch(false, 0), 400);   // les monstres lâchent des œufs
     S.cnt.kills++; S.zk[m.z] = (S.zk[m.z] || 0) + 1; G.Q.add('kill', 1);
     const e = S.dex[m.key]; e.k++;
     FX.burst(q.x, q.y - 10, 50, m.def.col, 420); FX.float('+' + fmt(m.xp) + ' XP', q.x, q.y - 70, '#5cff9d', 18);
@@ -81,8 +82,9 @@ const R = (() => {
   }
 
   /* ---------- Dégâts, mort, réapparition ---------- */
+  /** Plus aucun dégât hors combat de boss : le volcan ne tue plus personne. */
   function damage(a, why) {
-    if (dead || invulT > 0 || !(a > 0)) return;
+    if (!G.boss || dead || invulT > 0 || !(a > 0)) return;
     S.pl.hp -= a;
     if (hurtCd <= 0) { FX.hurt(a / maxHp()); hurtCd = 0.25; if (a / maxHp() > 0.05) { Snd.play('hit', 0.5, 1.3); buzz(30); } }
     if (S.pl.hp <= 0) die(why);
@@ -97,7 +99,7 @@ const R = (() => {
     if (!dead) return;
     const back = full => { if (cause === 'drops') { S.danger = full ? 20 : 60; for (const o of G.objs) if (o.type === 'drop') o.dead = true; } dead = false; S.pl.hp = Math.round(maxHp() * (full ? 1 : 0.5)); invulT = 4; spawnT = 15; UI.closeDeath(); FX.flash('#5cff9d'); Snd.play('blue', 0.7); if (window.CG) CG.gameplayStart(); save(); };
     if (withAd) G.ad('revive', () => back(true));
-    else { const lost = S.magma * (cause === 'drops' ? 0.25 : D.DEATH_LOSS); S.magma -= lost; back(false); }
+    else back(true);                       // aucune pénalité de réapparition
   }
   const shield = s => { invulT = Math.max(invulT, s); };
 
@@ -108,20 +110,17 @@ const R = (() => {
     invulT = Math.max(0, invulT - dt); hurtCd -= dt;
     const fighting = mons.some(m => m.fight);
     if (!fighting && S.inst < 70) S.pl.hp = Math.min(maxHp(), S.pl.hp + maxHp() * D.PLAYER.regen * dt);
-    // environnement : volcan instable = brûlure
-    if (S.inst >= 90) { damage(maxHp() * 0.04 * dt, 'inst'); burnFx -= dt; if (burnFx <= 0) { burnFx = 0.5; FX.float(T('burn'), FX.coreX() + rnd(-60, 60), FX.coreY() + 40, '#ff6a3a', 14); } }
-    // éruption : bombes de lave
-    if (G.ev && G.ev.type === 'eruption') { bombT -= dt; if (bombT <= 0) { bombT = rnd(2, 3.5); FX.bomb(() => damage(maxHp() * 0.07, 'bomb')); } }
     // monstres
     if (!G.boss && !G.halted) {
       spawnT -= dt * (1 + 0.06 * G.tal('disc'));
-      if (spawnT <= 0 && mons.length < (S.zone >= 4 ? 2 : 1) && S.cnt.clicks > 15) { spawnT = rnd(D.MON_SPAWN[0], D.MON_SPAWN[1]); spawn(); }
+      if (spawnT <= 0 && mons.length < (S.zone >= 4 ? 2 : 1) && S.onb >= G.ONB_DONE) { spawnT = rnd(D.MON_SPAWN[0], D.MON_SPAWN[1]); spawn(); }
     }
     for (const m of mons) {
       m.t += dt; m.hitT = Math.max(0, m.hitT - dt);
       const target = 0.5 - m.dir * (0.16 + 0.04 * m.def.rar);
-      if (!m.fight) { m.x += m.dir * dt * 0.06; if ((m.dir > 0 && m.x >= target) || (m.dir < 0 && m.x <= target)) { m.x = target; m.fight = true; } }
-      else { m.atkT -= dt; if (m.atkT <= 0) { m.atkT = D.MON_ATK_EVERY; m.lunge = 0.25; damage(m.dmg, 'monster:' + m.def.id); FX.monAttack(monXY(m)); } }
+      // le monstre s'arrête près du volcan, reste un moment, puis repart : l'ignorer ne coûte rien
+      if (m.t > D.MON_STAY) { m.fight = false; m.x -= m.dir * dt * 0.12; if (m.x < -0.15 || m.x > 1.15) m.dead = true; }
+      else if (!m.fight) { m.x += m.dir * dt * 0.06; if ((m.dir > 0 && m.x >= target) || (m.dir < 0 && m.x <= target)) { m.x = target; m.fight = true; } }
       m.lunge = Math.max(0, (m.lunge || 0) - dt);
     }
     for (let i = mons.length - 1; i >= 0; i--) if (mons[i].dead) mons.splice(i, 1);

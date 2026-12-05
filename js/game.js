@@ -21,16 +21,15 @@ const G = (() => {
       * (rank() >= 5 ? 3 : 1) * (worldEv() === 'lavatide' ? 1.5 : 1) * R.levelMult();
   }
   let halted = 0;                                   // catastrophe : production stoppée (s)
-  const fusion = () => S.inst >= 70;
+  const fusion = () => false;
   const evOn = k => ev && ev.type === k && ev.t > 0;
   function tempMult() {
     if (halted > 0 || R.dead) return 0;
-    return (evOn('eruption') ? 5 : 1) * (S.speedUntil > now() ? 2 : 1) * (fusion() ? 1.5 : 1) * dangerMult()
-      * (S.fireUntil > now() ? D.DROP.fireMult : 1) * (S.masterUntil > now() ? D.DROP.masterMult : 1);
+    return (evOn('eruption') ? 5 : 1) * (S.speedUntil > now() ? 2 : 1) * (S.masterUntil > now() ? D.DROP.masterMult : 1);
   }
-  const dangerMalus = () => { for (const [th, m] of D.DROP.malus) if (S.danger >= th) return m; return 0; };
+  const dangerMalus = () => 0;
   const dangerMult = () => 1 - dangerMalus();
-  const toolOff = id => (S.off[id] || 0) > now();
+  const toolOff = () => false;
   const toolMps = t => (toolOff(t.id) ? 0 : t.mps * lvl(t.id) * Math.pow(2, msCount(lvl(t.id))));
   const baseMps = () => D.TOOLS.reduce((a, t) => a + toolMps(t), 0);
   const mpsStable = () => baseMps() * prodMult();          // sans bonus temporaires (hors ligne, récompenses)
@@ -80,21 +79,61 @@ const G = (() => {
     let v = clickVal() * cm, crit = false, mega = false;
     if (Math.random() < critChance()) { crit = true; v *= critDmg(); if (Math.random() < 0.05) { mega = true; v *= 5; } }
     if (boss) { bossHit(v, crit, px, py); }
-    else {
-      v = 0;      // toucher le magma ne rapporte pas de magma : il sert au combo, aux boss et aux monstres
-      // instabilité : chaque frappe chauffe le volcan
-      if (!auto && halted <= 0) addInst(0.6 * D.ZONES[S.zone].inst);
-    }
+    else { v = 0; rockHit(crit ? 3 : 1, auto); }
     S.cnt.clicks++; Q.add('clicks', 1); if (!auto) R.gainXp(0.1);
     if (crit) { S.cnt.crits++; Q.add('crit', 1); S.embers += mega ? 5 : 1; buzz(mega ? 40 : 12); }
-    // butin d'exploration (ressource unique de la zone + cristaux)
-    const z = D.ZONES[S.zone];
-    if (Math.random() < 0.06 * dropMult()) dropZone(px, py, 1);
-    if (Math.random() < 0.025 * dropMult()) { const c = worldEv() === 'starfall' ? 2 : 1; S.crystals += c; FX.float('+' + c, px, py - 30, D.RES_COL.crystals, 15, 'crystals'); }
-    FX.tap(px, py, v, crit, mega, auto);
+    // butin d'exploration (ressource unique de la zone + cristaux), après la découverte guidée
+    if (S.onb >= ONB_DONE) {
+      if (Math.random() < 0.04 * dropMult()) dropZone(px, py, 1);
+      if (Math.random() < 0.02 * dropMult()) { const c = worldEv() === 'starfall' ? 2 : 1; S.crystals += c; FX.float('+' + c, px, py - 30, D.RES_COL.crystals, 15, 'crystals'); }
+    }
+    FX.tap(boss ? px : FX.rockX(), boss ? py : FX.rockY(), v, crit, mega, auto);
     if (!auto) Snd.play(crit ? 'smash' : 'pop', crit ? 0.55 : 0.32, crit ? 1.1 : 0.85 + Math.min(0.6, combo / 160) + Math.random() * 0.06);
-    if (S.tut === 0 && S.cnt.clicks >= 3) S.tut = 1;
-    void z;
+  }
+  /* ---------- Roches : chaque frappe fissure la roche, elle éclate en magma ---------- */
+  const ONB_DONE = 4;
+  let rock = null;
+  const rockForce = () => 1 + Math.floor(lvl('pickB') / 10) + Math.floor(lvl('pickO') / 10);
+  function newRock() {
+    const onb = S.onb < ONB_DONE, hp = onb ? D.ROCK.tutHp : D.ROCK.hp(S.zone);
+    let kind = 'rock';
+    if (!onb && Math.random() < D.ROCK.special) { const r = Math.random(); kind = r < 0.5 ? 'gold' : r < 0.85 ? 'crystal' : 'fossil'; }
+    rock = { hp, max: hp, kind, born: performance.now() };
+  }
+  const rockGain = () => Math.max(D.ROCK.min, mpsStable() * D.ROCK.sec) * (tempMult() || 1);
+  function rockHit(force, auto) {
+    if (!rock) newRock();
+    rock.hp -= force * rockForce(); FX.rockHit(auto);
+    if (rock.hp > 0) return;
+    const k = rock.kind, x = FX.rockX(), y = FX.rockY();
+    let m = rockGain(); if (k === 'gold') m *= D.ROCK.goldX;
+    earn(m); S.cnt.rocks = (S.cnt.rocks || 0) + 1;
+    FX.rockBreak(k, m);
+    if (k === 'gold') { FX.float(T('rock.gold'), x, y - 70, '#ffd23a', 20); Snd.play('record', 0.6, 1.3); buzz([20, 20, 40]); }
+    else if (k === 'crystal') { S.crystals += 2; FX.float('+2', x + 30, y - 60, D.RES_COL.crystals, 20, 'crystals'); FX.float(T('rock.crystal'), x, y - 90, D.RES_COL.crystals, 16); Snd.play('blue', 0.6, 1.3); }
+    else if (k === 'fossil') { FX.float(T('rock.fossil'), x, y - 80, '#ffe6b0', 18); Snd.play('record', 0.6, 1.1); setTimeout(() => hatch(false, 0), 300); }
+    else Snd.play('coin', auto ? 0.15 : 0.4, 1 + Math.random() * 0.15);
+    if (!auto) buzz(10);
+    newRock();
+  }
+  /* ---------- Découverte guidée (2 premières minutes) ---------- */
+  // 0 frapper la roche · 1 acheter une pioche · 2 attraper une goutte bonus · 3 faire éclore la salamandre · 4 terminé
+  let onbT = 0;
+  function onbTick(dt) {
+    if (S.onb >= ONB_DONE) return;
+    onbT += dt;
+    if (S.onb === 0 && (S.magma >= D.TOOLS[0].base || lvl('pickB') > 0)) { S.onb = 1; onbT = 0; Snd.play('quiz_open', 0.5, 1.2); }
+    else if (S.onb === 1 && lvl('pickB') > 0) { S.onb = 2; onbT = 0; }
+    else if (S.onb === 2 && onbT > 6 && !objs.some(o => o.tutDrop)) {
+      if (!S.onbDrop) { S.onbDrop = 1; spawnDrop(true); Snd.play('quiz_open', 0.5, 1.3); }
+      else { S.onb = 3; onbT = 0; }
+    }
+    else if (S.onb === 3 && onbT > 2 && !objs.some(o => o.type === 'egg')) objs.push({ type: 'egg', x: 0.5 + (Math.random() < 0.5 ? -0.28 : 0.28), y: 0.74, t: 0, life: 1e9, hp: 1 });
+  }
+  function onbEgg(o) {
+    o.dead = true; if (!S.crea.sala) { S.crea.sala = { l: 1, c: 0 }; S.cnt.eggs++; Q.add('egg', 1); }
+    S.onb = ONB_DONE; S.evNext = 60; FX.flash('#ffd23a'); Snd.play('record', 0.9); buzz([40, 30, 80]);
+    UI.onbDone(D.CREATURES.find(c => c.id === 'sala')); save();
   }
   const zoneResMul = () => [1, 2, 1, 1, 1, 2, 3, 3][S.zone];
   function dropZone(px, py, scale) {
@@ -105,10 +144,7 @@ const G = (() => {
 
   /* ---------- Danger : instabilité volcanique ---------- */
   let catasLost = 0, catasAdDone = false;
-  function addInst(a) {
-    S.inst = Math.min(100, S.inst + a * (1 - artV('seal')));
-    if (S.inst >= 100) catastrophe();
-  }
+  function addInst() { S.inst = 0; }
   function vent() {
     if (now() < S.ventAt || boss) return;
     S.inst = Math.max(0, S.inst - 60); S.ventAt = now() + 20e3; S.cnt.vents++; Q.add('vent', 1);
@@ -148,6 +184,7 @@ const G = (() => {
   }
   function hitObj(o, px, py) {
     if (o.type === 'drop') { dropCatch(o, px, py, false); buzz(8); return; }
+    if (o.type === 'egg') { onbEgg(o); return; }
     if (o.type === 'bubble') {
       o.dead = true; S.cnt.bubbles++; Q.add('bubble', 1); Snd.play('pop', 0.6, 1.4); buzz(10);
       const r = Math.random();
@@ -214,7 +251,18 @@ const G = (() => {
   function bossGiveUp() { if (!boss) return; boss.t = 0; }
 
   /* ---------- Couche 2 : outils ---------- */
-  const toolCost = (t, n = 1) => { const g = D.TOOL_GROWTH, l = lvl(t.id); return t.base * Math.pow(g, l) * (Math.pow(g, n) - 1) / (g - 1) * (1 - artV('cost')); };
+  const toolCost = (t, n = 1) => D.costSum(t.base, lvl(t.id), n) * (1 - artV('cost'));
+  /** Achat le plus rentable : coût le plus bas par magma/s gagné (outils visibles seulement) */
+  function bestBuy() {
+    let best = null;
+    D.TOOLS.forEach((t, i) => {
+      const l = lvl(t.id), seen = i === 0 || lvl(D.TOOLS[i - 1].id) > 0 || S.magma >= t.base * 0.5; if (!seen && l === 0) return;
+      const c = toolCost(t, 1), gain = t.mps * ((l + 1) * Math.pow(2, msCount(l + 1)) - l * Math.pow(2, msCount(l))) * prodMult();
+      const score = c / Math.max(1e-9, gain) + Math.max(0, c - S.magma) / Math.max(1e-9, mps() || 1) * 0.5;
+      if (!best || score < best.score) best = { t, c, gain, score, l };
+    });
+    return best;
+  }
   function maxBuy(t) { let n = 0, lo = 0, hi = 1000; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (toolCost(t, m) <= S.magma) lo = m; else hi = m - 1; } n = lo; return n; }
   function buyTool(id, n) {
     const t = D.TOOLS.find(x => x.id === id); if (n === 0) n = maxBuy(t); if (n <= 0) return false;
@@ -401,27 +449,35 @@ const G = (() => {
     const c = guardCost(g); if (S.magma < c) return false;
     S.magma -= c; S.guard[id]++; Snd.play('power', 0.6, 1.1); FX.flash('#3ff0ff'); return true;
   }
-  function spawnDrop() {
+  function spawnDrop(tut) {
     const cy = FX.coreY() / Math.max(1, FX.H()), slow = 1 - Math.min(0.6, guardL('pump') * D.GUARD[1].v);
-    objs.push({ type: 'drop', x: 0.5 + rnd(-0.04, 0.04), y: cy - 0.08, vx: rnd(-0.32, 0.32), vy: rnd(-0.8, -0.5), g: D.DROP.grav(difficulty()) * slow, t: 0, life: 30, hp: 1, rot: Math.random() * 6 });
-    dropSeen = true;
+    const o = { type: 'drop', x: 0.5 + rnd(-0.04, 0.04), y: cy - 0.08, vx: rnd(-0.32, 0.32), vy: rnd(-0.8, -0.5), g: D.DROP.grav(difficulty()) * slow, t: 0, life: 30, hp: 1, rot: Math.random() * 6 };
+    if (tut) Object.assign(o, { tutDrop: true, gold: true, x: 0.5, vx: 0.04, vy: -0.45, g: 0.16 });
+    else if (S.onb >= ONB_DONE && Math.random() < 0.08) o.gold = true;
+    objs.push(o); dropSeen = true;
   }
   function dropCatch(o, px, py, auto) {
-    o.dead = true; const v = dropValue(); earn(v); S.cnt.dropsOk++; Q.add('drop', 1);
+    o.dead = true; const v = o.tutDrop ? 25 : dropValue() * (o.gold ? 5 : 1); earn(v); S.cnt.dropsOk++; Q.add('drop', 1);
+    if (o.tutDrop) { S.onb = 3; onbT = 0; FX.flash('#ffd23a'); UI.toast(T('onb.dropOk'), 'gold'); }
+    if (++S.perfectT >= D.DROP.masterCatches) {      // 30 gouttes attrapées → Maître de la Lave
+      S.perfectT = 0; S.masterUntil = now() + D.DROP.masterDur * 1000;
+      const got = give({ msec: 120, crystals: 10, embers: 20 }); FX.flash('#ffd23a'); Snd.play('record', 0.9); buzz([40, 40, 80]); UI.master(got);
+    }
     FX.float('+' + fmt(v), px, py - 20, auto ? '#3ff0ff' : '#ffd23a', auto ? 14 : 18, 'magma');
     if (auto) FX.float(T('dropAuto'), px, py - 44, '#3ff0ff', 11);
     FX.burst(px, py, auto ? 10 : 16, auto ? '#3ff0ff' : '#ffb347', 220);
     Snd.play('coin', auto ? 0.25 : 0.45, 1.3 + Math.random() * 0.2);
   }
+  /** Goutte ratée : aucune pénalité. La salamandre la ramasse plus tard (50 % de sa valeur). */
   function dropLost(o) {
     o.dead = true; const q = FX.objXY(o);
-    S.cnt.dropsLost++; S.perfectT = 0;
-    combo = Math.max(0, combo - 1);
-    S.danger = Math.min(100, S.danger + D.DROP.dangerPerLoss * (1 + difficulty() * 0.08));
-    FX.dropImpact(q.x, q.y); Snd.play('smash', 0.55, 0.6 + Math.random() * 0.1); buzz(35);
-    FX.float(T('dropLost'), q.x, q.y - 30, '#ff3355', 14);
-    if (S.danger >= 100) { majorEruption(true); return; }
-    if (S.danger >= D.DROP.catasFrom && Math.random() < D.DROP.catasChance * (S.danger / 100)) dropCatas();
+    S.cnt.dropsLost++;
+    FX.dropSplash(q.x, q.y); Snd.play('pop', 0.25, 0.7);
+    if (o.tutDrop) { S.onb = 3; onbT = 0; UI.toast(T('onb.dropMiss'), ''); return; }
+    if (S.crea.sala) {
+      const v = dropValue() * (o.gold ? 5 : 1) * D.DROP.missedBySala;
+      setTimeout(() => { earn(v); FX.salaPick(q.x, q.y); FX.float('+' + fmt(v), q.x, q.y - 30, '#ffb347', 13, 'magma'); }, 900);
+    }
   }
   function dropCatas() {
     const k = ['explosion', 'fire', 'collapse', 'creatures'][Math.random() * 4 | 0];
@@ -444,16 +500,8 @@ const G = (() => {
   }
   function dropTick(dt) {
     if (R.dead || boss) return;
-    S.danger = Math.max(0, S.danger - D.DROP.dangerDecay * dt);
-    if (S.cnt.clicks > 10) { dropT -= dt; if (dropT <= 0) { dropT = D.DROP.every(difficulty()) * rnd(0.75, 1.25) * (evOn('eruption') ? 0.5 : 1); spawnDrop(); if (Math.random() < D.DROP.burst) { const n = 1 + (Math.random() < 0.4 ? 2 : 1); for (let i = 0; i < n; i++) setTimeout(() => { if (!R.dead && !boss) spawnDrop(); }, 180 * (i + 1)); } } }
-    // jeu parfait : 5 minutes sans perdre une goutte → Maître de la Lave + coffre bonus
-    if (dropSeen) {
-      S.perfectT += dt;
-      if (S.perfectT >= D.DROP.perfectTime) {
-        S.perfectT = 0; S.masterUntil = now() + D.DROP.masterDur * 1000;
-        const got = give({ msec: 300, crystals: 20, embers: 40 }); FX.flash('#ffd23a'); Snd.play('record', 0.9); buzz([40, 40, 80]); UI.master(got);
-      }
-    }
+    S.danger = 0;
+    if (S.onb >= ONB_DONE) { dropT -= dt; if (dropT <= 0) { dropT = D.DROP.every(difficulty()) * rnd(0.75, 1.25) * (evOn('eruption') ? 0.5 : 1); spawnDrop(); if (Math.random() < D.DROP.burst) { const n = 1 + (Math.random() < 0.4 ? 2 : 1); for (let i = 0; i < n; i++) setTimeout(() => { if (!R.dead && !boss) spawnDrop(); }, 180 * (i + 1)); } } }
     for (const o of objs) {
       if (o.type !== 'drop' || o.dead) continue;
       o.vy += o.g * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.rot += dt * 3;
@@ -469,25 +517,26 @@ const G = (() => {
   /* ---------- Boucle ---------- */
   let secT = 0;
   function tick(dt) {
-    S.cnt.play += dt; Q.add('play', dt); R.tick(dt);
+    S.cnt.play += dt; Q.add('play', dt); R.tick(dt); onbTick(dt);
     if (halted > 0) { halted -= dt; if (halted <= 0) UI.closeCatas(); }
     const m = mps(); if (m > 0) earn(m * dt);
     // combo : retombe si on arrête de taper
     comboT += dt; if (comboT > 1.1 && combo > 0) combo = Math.max(0, combo - 40 * dt);
     // instabilité : se refroidit quand on ne tape plus
-    if (performance.now() - lastTap > 1200) S.inst = Math.max(0, S.inst - 7 * dt);
+    S.inst = 0;
     // touche automatique (rang Braise)
     if (rank() >= 1 && !boss) { autoAcc += dt * 2; while (autoAcc >= 1) { autoAcc--; tap(FX.coreX(), FX.coreY(), true); } }
     // évènements
     if (ev) { ev.t -= dt; if (ev.t <= 0) { if (ev.type === 'meteor' || ev.type === 'dragon') { if (objs.some(o => (o.type === ev.type) && !o.dead)) UI.toast(T('evMissed'), 'bad'); } ev = null; UI.eventBanner(null); } }
-    if (!ev && !boss && S.cnt.clicks > 20) { S.evNext -= dt * (1 + 0.06 * tal('disc') + creaB('dragon') * 0.08); if (S.evNext <= 0) { S.evNext = rnd(D.EV_MIN, D.EV_MAX); startEvent(); } }
-    zevT -= dt * (1 + 0.06 * tal('disc')); if (zevT <= 0 && !boss && S.cnt.clicks > 40) { zevT = rnd(60, 110); objs.push({ type: 'zone', x: rnd(0.15, 0.85), y: rnd(0.5, 0.78), t: 0, life: 10, hp: 1 }); Snd.play('quiz_open', 0.5); }
-    bubbleT -= dt; if (bubbleT <= 0 && !boss) { bubbleT = rnd(D.BUBBLE_MIN, D.BUBBLE_MAX); objs.push({ type: 'bubble', x: rnd(0.12, 0.88), y: 1.05, t: 0, life: 8, hp: 1, ph: Math.random() * 6 }); }
+    if (!ev && !boss && S.onb >= ONB_DONE) { S.evNext -= dt * (1 + 0.06 * tal('disc') + creaB('dragon') * 0.08); if (S.evNext <= 0) { S.evNext = rnd(D.EV_MIN, D.EV_MAX); startEvent(); } }
+    zevT -= dt * (1 + 0.06 * tal('disc')); if (zevT <= 0 && !boss && S.onb >= ONB_DONE) { zevT = rnd(60, 110); objs.push({ type: 'zone', x: rnd(0.15, 0.85), y: rnd(0.5, 0.78), t: 0, life: 10, hp: 1 }); Snd.play('quiz_open', 0.5); }
+    bubbleT -= dt; if (bubbleT <= 0 && !boss && S.onb >= ONB_DONE) { bubbleT = rnd(D.BUBBLE_MIN, D.BUBBLE_MAX); objs.push({ type: 'bubble', x: rnd(0.12, 0.88), y: 1.05, t: 0, life: 8, hp: 1, ph: Math.random() * 6 }); }
     for (const o of objs) {
       o.t += dt;
       if (o.type === 'meteor') { o.y = Math.min(o.ty, o.y + dt * 1.4); }
       else if (o.type === 'dragon') { o.x += dt * 0.12; o.y += Math.sin(o.t * 2) * dt * 0.05; }
       else if (o.type === 'bubble') { o.y -= dt * 0.11; o.x += Math.sin(o.t * 2 + o.ph) * dt * 0.03; }
+      if (o.type === 'egg') o.y = 0.74 + Math.sin(o.t * 3) * 0.004;
       if (o.type !== 'drop' && (o.t > o.life || o.x > 1.2 || o.y < -0.2)) o.dead = true;
     }
     dropTick(dt);
@@ -505,14 +554,13 @@ const G = (() => {
   /** Toucher dans la scène : objets d'abord, puis boss, puis cœur de magma */
   function pointer(px, py) {
     if (R.dead) return;
-    for (const o of objs) { if (o.dead) continue; const q = FX.objXY(o), r = o.type === 'dragon' ? 70 : o.type === 'bubble' ? 42 : o.type === 'drop' ? 46 : 55; if (Math.hypot(q.x - px, q.y - py) < r) { hitObj(o, px, py); return; } }
+    for (const o of objs) { if (o.dead) continue; const q = FX.objXY(o), r = o.type === 'dragon' ? 70 : o.type === 'bubble' ? 42 : o.type === 'drop' ? (o.tutDrop ? 70 : 46) : o.type === 'egg' ? 70 : 55; if (Math.hypot(q.x - px, q.y - py) < r) { hitObj(o, px, py); return; } }
     if (!boss && R.hit(px, py)) return;
-    if (halted > 0 && !boss) { FX.burst(px, py, 4, '#555'); return; }
     tap(px, py, false);
   }
 
   return {
-    dropsLeft, dangerMalus, toolOff, autoCatch, guardCost, buyGuard, guardL, majorEruption,
+    ONB_DONE, bestBuy, get rock() { if (!rock) newRock(); return rock; }, rockForce, rockGain, dropsLeft, dangerMalus, toolOff, autoCatch, guardCost, buyGuard, guardL, majorEruption,
     lvl, tal, creaB, artV, achN, trophies, rank, worldEv, msCount, prodMult, tempMult, toolMps, baseMps, mps, mpsStable, clickVal, critChance, critDmg, dropMult,
     get combo() { return combo; }, comboMult, get halted() { return halted; }, fusion, get ev() { return ev; }, objs, get boss() { return boss; },
     earn, give, tap, pointer, vent, catasAd, startEvent, evDouble, lootDouble,
