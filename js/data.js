@@ -187,9 +187,10 @@ D.DEATH_LOSS = 0.1;
    PÉNALITÉ DE CHUTE DE MAGMA
    ========================================================= */
 D.DROP = {
-  every: z => Math.max(1.8, 6 - 0.45 * z),          // secondes entre deux gouttes (z = niveau de difficulté)
+  every: z => Math.max(0.8, 2 - 0.12 * z),          // secondes entre deux gouttes (z = niveau de difficulté)
+  burst: 0.25,                                       // chance d'une salve de 2 à 3 gouttes
   grav: z => 0.55 + 0.05 * z,                         // gravité (écran / s²)
-  ground: 0.84, value: 1.2, dangerPerLoss: 1, dangerDecay: 0.04,
+  ground: 0.84, value: 0.45, dangerPerLoss: 0.5, dangerDecay: 0.04,
   malus: [[90, 0.5], [75, 0.25], [50, 0.15], [25, 0.05]],   // seuil de danger → perte de production
   catasFrom: 50, catasChance: 0.18, explosionLoss: 0.05, fireMult: 0.7, fireDur: 30, collapseDur: 45,
   majorLoss: 0.1, majorReset: 40, perfectTime: 300, masterDur: 120, masterMult: 1.5, autoCap: 0.85,

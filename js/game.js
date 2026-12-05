@@ -445,7 +445,7 @@ const G = (() => {
   function dropTick(dt) {
     if (R.dead || boss) return;
     S.danger = Math.max(0, S.danger - D.DROP.dangerDecay * dt);
-    if (S.cnt.clicks > 10) { dropT -= dt; if (dropT <= 0) { dropT = D.DROP.every(difficulty()) * rnd(0.75, 1.25) * (evOn('eruption') ? 0.5 : 1); spawnDrop(); } }
+    if (S.cnt.clicks > 10) { dropT -= dt; if (dropT <= 0) { dropT = D.DROP.every(difficulty()) * rnd(0.75, 1.25) * (evOn('eruption') ? 0.5 : 1); spawnDrop(); if (Math.random() < D.DROP.burst) { const n = 1 + (Math.random() < 0.4 ? 2 : 1); for (let i = 0; i < n; i++) setTimeout(() => { if (!R.dead && !boss) spawnDrop(); }, 180 * (i + 1)); } } }
     // jeu parfait : 5 minutes sans perdre une goutte → Maître de la Lave + coffre bonus
     if (dropSeen) {
       S.perfectT += dt;
