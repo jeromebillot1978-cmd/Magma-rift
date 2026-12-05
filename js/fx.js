@@ -285,7 +285,7 @@ const FX = (() => {
   }
 
   /* ---------- Roche à frapper (posée sur le cœur) ---------- */
-  let rockS = 0, rockSeed = -1, rockPts = [], rockCr = [], hintT = 0;
+  let quakeT = 5, rockS = 0, rockSeed = -1, rockPts = [], rockCr = [], hintT = 0;
   const RK = { rock: ['#8a5e48', '#3a2218', '#ffa040'], gold: ['#d9a420', '#6a4a08', '#fff2a0'], crystal: ['#2a7f9a', '#0c2a38', '#bff8ff'], fossil: ['#e6d2a8', '#7a6040', '#ffb347'] };
   const rockR = () => C.r * 0.62;
   const rX = () => C.x, rY = () => C.y - C.r * 0.08;
@@ -342,6 +342,16 @@ const FX = (() => {
     for (const o of G.objs) {
       const q = objXY(o), a = Math.min(1, (o.life - o.t) * 2);
       g.globalAlpha = a;
+      if (o.type === 'bomb') {
+        g.globalAlpha = 1; const r = 18, k = Math.min(1, o.y / 0.84);
+        g.fillStyle = `rgba(255,30,30,${0.2 + 0.3 * k})`; g.beginPath(); g.ellipse(q.x, H * 0.86, 26 + k * 10, 8 + k * 3, 0, 0, 7); g.fill();
+        const hs = glowSprite('255,60,20', 60); g.drawImage(hs, q.x - 44, q.y - 44, 88, 88);
+        g.fillStyle = '#2a1008'; g.strokeStyle = '#ff3a1a'; g.lineWidth = 3; g.beginPath(); g.arc(q.x, q.y, r, 0, 7); g.fill(); g.stroke();
+        g.strokeStyle = '#ffd23a'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(q.x - 7, q.y - 4); g.lineTo(q.x + 2, q.y + 2); g.lineTo(q.x - 3, q.y + 3); g.lineTo(q.x + 7, q.y + 9); g.stroke();
+        if (Math.sin(o.t * 18) > 0) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(q.x, q.y, r + 6, 0, 7); g.stroke(); }
+        if (Math.random() < 0.5) part(q.x, q.y - r, rnd(-20, 20), rnd(-60, -20), 0.4, 3, '#ffb347', 0);
+        continue;
+      }
       if (o.type === 'egg') {
         g.globalAlpha = 1; const r = 30, wob = Math.sin(o.t * 9) * 0.18 * (Math.sin(o.t * 1.7) > 0.3 ? 1 : 0.2);
         const hs = glowSprite('255,210,90', 90); g.globalAlpha = 0.7 + 0.3 * Math.sin(o.t * 4); g.drawImage(hs, q.x - r * 3, q.y - r * 3, r * 6, r * 6); g.globalAlpha = 1;
@@ -569,8 +579,11 @@ const FX = (() => {
       for (let i = 0; i < 3; i++) part(rnd(-50, W), -10, rnd(60, 160), rnd(80, 160), 4, 2 + Math.random() * 2, 'rgba(200,200,210,.7)', 0);
     }
     // stabilité du volcan : fissures dans le décor
-    if (false) {
-      const k = (S.danger - 20) / 80, n = Math.ceil(k * CR.length);
+    const PR = G.erupting() ? 100 : S.press || 0;
+    if (PR >= 25 && Math.random() < dt * (2 + PR / 12)) part(C.x + rnd(-C.r * 0.3, C.r * 0.3), C.y - C.r * 1.3, rnd(-20, 20), rnd(-70, -40), 2.2, 10 + Math.random() * 12, PR >= 75 ? '#5a3a3a' : '#4a4040', -10);
+    if (PR >= 50) { quakeT -= dt; if (quakeT <= 0) { quakeT = rnd(4, 8) * (PR >= 75 ? 0.5 : 1); shakeA = Math.max(shakeA, PR >= 75 ? 9 : 5); } }
+    if (PR >= 75) {
+      const k = Math.min(1, (PR - 55) / 45), n = Math.ceil(k * CR.length);
       g.lineCap = 'round'; g.strokeStyle = `rgba(255,${120 - k * 80 | 0},40,${0.35 + 0.4 * k + 0.15 * Math.sin(tt * (3 + k * 8))})`; g.lineWidth = 1.5 + k * 2.5;
       for (let i = 0; i < n; i++) { const c = CR[i]; g.beginPath(); g.moveTo(c[0] * W, c[1] * H); for (let j = 2; j < c.length; j += 2) g.lineTo(c[j] * W, c[j + 1] * H); g.stroke(); }
       if (k > 0.6 && Math.random() < k * 0.3) { const c = CR[Math.random() * n | 0]; part(c[2] * W, c[3] * H, rnd(-20, 20), rnd(-120, -60), 0.8, 3, '#ff5a1a', 200); }
@@ -664,6 +677,7 @@ const FX = (() => {
     coreX: () => C.x, coreY: () => C.y, coreR: () => C.r, inCore: (x, y) => Math.hypot(x - C.x, y - C.y) < C.r * 1.5,
     setZone() { bgKey = ''; },
     shake(a) { shakeA = Math.max(shakeA, a); },
+    rushTier(i) { flashA = 0.35 + i * 0.1; flashC = '#ffd23a'; shakeA = Math.max(shakeA, 4 + i * 3); burst(C.x, C.y, 30 + i * 20, '#ffd23a', 300 + i * 60); float('x' + D.RUSH.tiers[i][1] + ' !', C.x, C.y - C.r * 1.4, '#ffd23a', 34 + i * 4); },
     flash(c) { flashA = 1; flashC = c || '#fff'; },
     vent() { ventA = 1.2; },
     catastrophe() { catasA = 1; shakeA = 26; burst(C.x, C.y, 120, '#ff5a1a', 700); burst(C.x, C.y, 60, '#ffc23a', 500); },

@@ -93,7 +93,10 @@ const UI = (() => {
       case 'tool': if (G.buyTool(id, buyN)) { const c = b.closest('.card'); if (c) { c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); } } break;
       case 'speed': G.speedAd(); break;
       case 'guard': G.buyGuard(id); break;
-      case 'egg': K.hatch(+id || 0, true); break;
+      case 'egg': { const ty = +id || 0, E = D.EGGS[ty], full = S.incub.length >= D.INCUB.slots;
+        modal({ title: F(T('eggChoice'), { e: T('eggN')[ty] }), rc: E.col, html: `<div class="rays"><svg style="width:80px;height:96px;color:${E.col}"><use href="#i-egg"/></svg></div><p>${T('eggChoiceTxt')}</p>`,
+          buttons: [{ t: T('eggOpen'), cls: 'gold', fn: () => K.hatch(ty, true) }, { t: full ? T('incubFull') : T('eggIncub'), cls: full ? 'ghost' : 'pink', fn: () => { if (!full) K.incubate(ty); } }, { t: T('close'), cls: 'ghost' }] }); break; }
+      case 'incub': K.incubClaim(+id); break;
       case 'equip': K.equip(id); break;
       case 'coll': K.claimColl(+id); break;
       case 'cfilter': cFilter = id; break;
@@ -104,6 +107,7 @@ const UI = (() => {
       case 'zgo': G.travel(+id); break;
       case 'boss': G.bossStart(id); break;
       case 'depth': G.depthFight(); break;
+      case 'enr': G.bossEnraged(id); break;
       case 'lbshow': LB.popup(id); break;
       case 'rebirth': modal({ title: G.titanReady() ? T('awakenTitle') : T('rebirthTitle'), html: `<p>${F(T('rebirthTxt'), { n: G.soulsGain() })}</p>${G.titanReady() ? `<p style="color:var(--gold)">${T('titanFx')[S.titans]}</p>` : ''}<div class="keepGrid"><div><b>${T('keepT')}</b>${T('keepL')}</div><div><b>${T('resetT')}</b>${T('resetL')}</div></div>`, rc: '#ff5ad2', buttons: [{ t: T('rebirth'), cls: 'pink', fn: () => G.rebirth() }, { t: T('cancel'), cls: 'ghost' }] }); break;
       case 'tal': G.buyTalent(id); break;
@@ -191,6 +195,9 @@ const UI = (() => {
     h += `</div><div class="syns">` + Object.keys(D.FAMILIES).map(f => { const n = fc[f] || 0, lv2 = K.syn(f); return `<span class="syn${lv2 ? ' on' : ''}" title="${T('synTxt.' + f)[0]} / ${T('synTxt.' + f)[1]}">${T('fam.' + f)} ${n}/4${lv2 ? ' · ' + T('synTxt.' + f)[lv2 - 1] : ''}</span>`; }).join('') + `</div>`;
     h += `<h3>${ic('egg')}${T('eggT')}<span class="sub">${ic('crystals', 'ic')} ${fmt(S.crystals)}</span></h3><div class="eggs">` + D.EGGS.map((e, i) =>
       `<button class="eggB" data-act="egg" data-id="${i}" style="--ec:${e.col}" ${S.crystals >= e.cost ? '' : 'disabled'}><i class="eggArt"></i><b>${T('eggN')[i]}</b><span>${ic('crystals', 'ic')}${fmt(e.cost)}</span></button>`).join('') + `</div>`;
+    h += `<div class="incub"><b>${T('incubT')}</b>` + [0, 1].map(i => { const o = S.incub[i]; if (!o) return `<div class="slot empty"><small>${T('incubEmpty')}</small></div>`;
+      const left = o.at - Date.now(), E = D.EGGS[o.type];
+      return `<div class="slot" style="--rc:${E.col}"><svg style="width:30px;height:36px;color:${E.col}" class="${left > 0 ? 'wob' : ''}"><use href="#i-egg"/></svg><small>${T('eggN')[o.type]}</small>${left > 0 ? `<small>${fmtTime(left / 1000)}</small>` : `<button class="btn gold" data-act="incub" data-id="${i}">${T('incubOpen')}</button>`}</div>`; }).join('') + `</div>`;
     h += `<button class="adb" style="width:100%;margin-top:6px" data-act="eggad" ${cdEgg > 0 || G.adBusy ? 'disabled' : ''}>${ic('video')}${cdEgg > 0 ? F(T('eggCd'), { t: fmtTime(cdEgg / 1000) }) : T('eggAd')}</button>`;
     const own = D.CREATURES.filter(c => K.has(c.id) && (cFilter === 'all' || c.role === cFilter)).sort((a, b) => (K.inTeam(b.id) - K.inTeam(a.id)) || b.rar - a.rar || K.lv(b.id) - K.lv(a.id));
     h += `<h3>${ic('star')}${T('myCrea')}<span class="sub">${K.counts().own}/${D.CREATURES.length}</span></h3><div class="buyx">` + ['all', ...D.ROLES].map(r => `<button data-act="cfilter" data-id="${r}" class="${cFilter === r ? 'on' : ''}">${r === 'all' ? T('all') : T('role.' + r)}</button>`).join('') + `</div>`;
@@ -214,7 +221,8 @@ const UI = (() => {
     else if (st === 'zone') btn = `${ic('lock')}`;
     else if (st === 'titans') btn = `<span style="font-size:11px;color:var(--dim)">${F(T('needTitans'), { n: S.titans })}</span>`;
     else btn = `<span style="font-size:11px;color:var(--dim)">${F(T('bossCd'), { t: fmtTime(st / 1000) })}</span>`;
-    return `<div class="boss"><img src="${FX.creaIcon(b.shape, b.col, 72)}" alt=""><div class="t"><b>${bossName(b.id)}</b>${ic('skull', 'ic')} ${fmt(b.hp)} ${win ? `<span class="trophy">${ic('trophy', 'ic')}</span>` : ''}</div><div class="bb">${btn}</div></div>`;
+    const enr = win ? `<button class="btn red enrB" data-act="enr" data-id="${b.id}" ${G.boss || G.rush ? 'disabled' : ''}>${T('enrBtn')}${S.enr[b.id] ? ' · ' + S.enr[b.id] + ' s' : ''}</button>` : '';
+    return `<div class="boss"><img src="${FX.creaIcon(b.shape, b.col, 72)}" alt=""><div class="t"><b>${bossName(b.id)}</b>${ic('skull', 'ic')} ${fmt(b.hp)} ${win ? `<span class="trophy">${ic('trophy', 'ic')}</span>` : ''}${S.enr[b.id] ? ` <span class="relic" title="${T('relicT')}">${ic('gem', 'ic')}</span>` : ''}</div><div class="bb">${btn}${enr}</div></div>`;
   }
   function paneMap() {
     let h = `<h3>${ic('map')}${T('mapT')}<span class="sub">${S.zonesOpen}/8</span></h3><p class="note">${T('mapTxt')}</p><div id="map">`;
@@ -386,7 +394,7 @@ const UI = (() => {
     } else { $('sGoal').querySelector('.sgx').textContent = T('tabs.quests'); }
     const chs = [];
     if (S.speedUntil > now()) chs.push(`<span class="sc c">x2 ${fmtTime((S.speedUntil - now()) / 1000)}</span>`);
-    if (G.ev && (G.ev.type === 'eruption' || G.ev.type === 'ash')) chs.push(`<span class="sc r">${G.ev.type === 'eruption' ? 'x5' : 'CRIT x3'} ${Math.ceil(G.ev.t)}s</span>`);
+    if (G.ev && (G.ev.type === 'eruption' || G.ev.type === 'ash')) chs.push(`<span class="sc r">${G.ev.type === 'eruption' ? 'x3' : 'CRIT x3'} ${Math.ceil(G.ev.t)}s</span>`);
     if (S.masterUntil > now()) chs.push(`<span class="sc g">+50% ${fmtTime((S.masterUntil - now()) / 1000)}</span>`);
     if (S.fireUntil > now()) chs.push(`<span class="sc r">-30% ${fmtTime((S.fireUntil - now()) / 1000)}</span>`);
     const chh = chs.join(''); if ($('sChips').innerHTML !== chh) $('sChips').innerHTML = chh;
@@ -401,6 +409,11 @@ const UI = (() => {
     const pl = $('player'); pl.querySelector('.hpb i').style.width = (hpk * 100) + '%'; pl.querySelector('.hpb span').textContent = `${T('hpL')} ${fmt(Math.max(0, S.pl.hp))}/${fmt(mh)}`;
     pl.querySelector('.xpb i').style.width = (S.pl.xp / xn * 100) + '%'; pl.querySelector('.xpb span').textContent = `${T('xpL')} ${fmt(S.pl.xp)}/${fmt(xn)}`;
     pl.classList.toggle('low', hpk < 0.25);
+    const hh = G.hearts, mh2 = G.maxHearts(), hs = '♥'.repeat(Math.max(0, hh)) + '<i>' + '♥'.repeat(Math.max(0, mh2 - hh)) + '</i>'; const he = $('hrt'); if (he.innerHTML !== hs) he.innerHTML = hs; pl.classList.toggle('hurt', hh <= 2);
+    const pr = S.press || 0, pe = $('press'); pe.classList.toggle('hidden', pr < 3 || !!G.boss || S.onb < G.ONB_DONE);
+    pe.querySelector('b').textContent = G.erupting() ? T('eruptL') : T('pressL'); pe.querySelector('.pb i').style.height = pr + '%';
+    pe.querySelector('small').textContent = Math.floor(pr) + ' %'; pe.className = 'ov' + (pe.classList.contains('hidden') ? ' hidden' : '') + (G.erupting() ? ' erupt' : pr >= 75 ? ' p75' : pr >= 50 ? ' p50' : pr >= 25 ? ' p25' : '');
+    if (G.elite) { const eb = $('eliteB').querySelector('.eb i'); if (eb) eb.style.width = Math.max(0, G.elite.t / D.ELITE.offer * 100) + '%'; }
     // boss
     const B = G.boss, hud = $('bossHud');
     if (B) { const hh = '♥'.repeat(Math.max(0, B.hearts)) + '<i>' + '♥'.repeat(Math.max(0, B.maxHearts - B.hearts)) + '</i>'; const he = hud.querySelector('.hearts'); if (he.innerHTML !== hh) he.innerHTML = hh; hud.querySelector('.ph').textContent = T('phaseL') + ' ' + (B.phase + 1) + '/3';
@@ -432,11 +445,12 @@ const UI = (() => {
   }
   const closeCatas = () => $('catas').classList.add('hidden');
   function bossStart() { $('evBanner').classList.add('hidden'); }
-  function bossEnd(win, b, got, first, canRevive, secs, rec) {
+  function bossEnd(win, b, got, first, canRevive, secs, rec, x = {}) {
     const nz = !b.world && first && b.zone + 1 < 8 ? `<p style="color:#5cff9d">${F(T('zoneOpened'), { z: T('zones.' + D.ZONES[b.zone + 1].id)[0] })}</p>` : '';
+    if (win && x.enr) { modal({ pause: 'boss', title: T('enrWin'), rc: '#ff2a2a', html: `<div class="rays"><img class="hero" src="${FX.creaIcon(b.shape, b.col, 160)}" alt=""></div><p><b>${bossName(b.id)}</b> · ${fmtTime(secs || 0)}</p>${x.relic ? `<p style="color:var(--gold)">${T('enrRelic')}</p>` : ''}${lootHtml(got)}`, buttons: [{ t: T('claim'), cls: 'gold' }] }); return; }
     if (win) modal({ title: T('bossWin'), rc: '#ffc23a', html: `<div class="rays"><img class="hero" src="${FX.creaIcon(b.shape, b.col, 160)}" alt=""></div><p><b>${bossName(b.id)}</b> · ${fmtTime(secs || 0)}${rec ? ` · <b style="color:var(--gold)">${T('newRec')}</b>` : ''}</p>${first ? `<p style="color:var(--gold)">${T('bossTrophy')}</p>` : ''}${nz}${lootHtml(got)}`,
       buttons: [...(PG.rewardedOk() ? [{ t: T('evDouble'), ad: true, fn: () => G.lootDouble(Object.assign({}, b.reward, { msec: 10 })) }] : []), { t: T('claim'), cls: 'gold' }], pause: 'boss' });
-    else modal({ title: T('bossLose'), rc: '#ff3355', html: `<img class="hero" style="opacity:.6" src="${FX.creaIcon(b.shape, b.col, 160)}" alt=""><p>${bossName(b.id)}</p><p style="color:#5cff9d">${b.depth ? '' : T('bossKeep')}</p>`,
+    else modal({ title: T('bossLose'), rc: '#ff3355', html: `<img class="hero" style="opacity:.6" src="${FX.creaIcon(b.shape, b.col, 160)}" alt=""><p>${bossName(b.id)}</p>${x.ko ? `<p style="color:#ff7a7a"><b>KO !</b> ${T('koBoss')}</p>` : ''}<p style="color:#5cff9d">${b.depth || b.enr ? T('enrLose') : T('bossKeep')}</p>`,
       buttons: [{ t: T('bossRetry'), cls: 'gold', fn: () => G.bossRetry() }, ...(canRevive ? [{ t: T('bossRevive'), ad: true, keep: true, fn: () => G.bossRevive() }] : []), { t: T('close'), cls: 'ghost' }], pause: 'boss' });
   }
   function depthEnd(n, got, secs) { modal({ title: F(T('depthWin'), { n }), rc: '#ff2a5a', html: `<p>${fmtTime(secs)} · ${T('depthRec')} ${S.rec.depth}</p>${lootHtml(got)}`, buttons: [{ t: F(T('depthNext'), { n: n + 1 }), cls: 'gold', fn: () => setTimeout(() => G.depthFight(), 300) }, { t: T('close'), cls: 'ghost' }], pause: 'depth' }); }
@@ -537,29 +551,53 @@ const UI = (() => {
     const el = $('major'); el.querySelector('b').textContent = T('majorT'); el.querySelector('span').textContent = death ? T('deathCause.drops') : T('majorTxt');
     el.classList.remove('hidden'); setTimeout(() => el.classList.add('hidden'), death ? 1400 : 2600);
   }
-  /** Ruée : proposition (bouton) puis jauge de Chaleur */
+  /** Ruée à risque : proposition, puis paliers, cagnotte, chaleur et bouton ENCAISSER */
   function rush() {
     const r = G.rush, el = $('rush');
-    if (!r) { el.classList.add('hidden'); el.innerHTML = ''; $('stage').classList.remove('rushOn'); return; }
-    el.classList.remove('hidden'); el.className = 'ov ' + r.phase; $('stage').classList.toggle('rushOn', r.phase === 'on');
+    if (!r) { el.classList.add('hidden'); el.innerHTML = ''; $('stage').classList.remove('rushOn'); document.body.classList.remove('rushOn'); return; }
+    el.classList.remove('hidden'); el.className = 'ov ' + r.phase; $('stage').classList.toggle('rushOn', r.phase === 'on'); document.body.classList.toggle('rushOn', r.phase === 'on');
     if (r.phase === 'offer') el.innerHTML = `<button id="rushGo"><b>${T('rushT')}</b><span>${T('rushOffer')}</span><i class="rt"><i></i></i></button>`;
-    else el.innerHTML = `<div class="rh"><b>${T('rushT')}</b><span class="rm"></span><span class="rs"></span></div><div class="heat"><i></i><em></em></div><small>${T('rushHeat')}</small>` +
-      (PG.rewardedOk() && !r.ext ? `<button class="adb" id="rushAd">${ic('video')}${T('rushAd')}</button>` : '');
-    const g = $('rushGo'); if (g) g.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); G.rushStart(); });
-    const a = $('rushAd'); if (a) a.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); G.rushAd(); });
+    else el.innerHTML = `<div class="rh"><span class="rm"></span><span class="rn"></span><span class="rb"></span></div><div class="heat"><i></i><em>${T('heatL')}</em></div>
+      <button id="rushCash"><b>${T('rushCash')}</b><span class="rcv"></span></button>` + (PG.rewardedOk() ? `<button class="adb" id="rushAd">${ic('video')}${T('rushAd')}</button>` : '');
+    const on = (id, f) => { const e = $(id); if (e) e.addEventListener('pointerdown', ev => { ev.stopPropagation(); ev.preventDefault(); f(); }); };
+    on('rushGo', G.rushStart); on('rushAd', G.rushAd); on('rushCash', G.rushCash);
     rushHud();
   }
   function rushHud() {
     const r = G.rush, el = $('rush'); if (!r) return;
     if (r.phase === 'offer') { const i = el.querySelector('.rt i'); if (i) i.style.width = Math.max(0, r.t / D.RUSH.offer * 100) + '%'; return; }
     const m = el.querySelector('.rm'); if (!m) return;
-    m.textContent = 'x' + r.mult.toFixed(1); el.querySelector('.rs').textContent = Math.ceil(r.t) + 's';
-    el.querySelector('.heat i').style.width = Math.min(100, r.heat) + '%'; el.classList.toggle('hot', r.heat > 75);
-    if (r.ext) { const a = $('rushAd'); if (a) a.remove(); }
+    const nx = D.RUSH.tiers[r.ti + 1];
+    m.textContent = 'x' + r.mult; el.querySelector('.rn').textContent = nx ? F(T('rushNext'), { m: nx[1], t: Math.ceil(nx[0] - r.el) }) : T('rushMax');
+    el.querySelector('.rb').textContent = '+' + fmt(r.bank); el.querySelector('.rcv').textContent = '+' + fmt(r.bank);
+    const h = Math.min(100, r.heat); el.querySelector('.heat i').style.width = h + '%'; el.classList.toggle('hot', h > 70); el.classList.toggle('crit', h > 88);
+    if (r.cooled) { const a = $('rushAd'); if (a) a.remove(); }
   }
   function rushEnd(o) {
-    toast(`${ic('magma')}<span><b>${o.boom ? T('rushBoom') : T('rushDone')}</b> +${fmt(o.total)} · ${F(T('rushDrops'), { n: o.catches })}${o.rec ? ' · <b style="color:var(--gold)">' + T('newRec') + '</b>' : ''}</span>`, 'gold');
+    if (o.boom) toast(`${ic('magma')}<span><b>${T('rushBoom')}</b> ${F(T('rushLost'), { v: fmt(o.bank) })}</span>`, 'bad');
+    else toast(`${ic('magma')}<span><b>${o.cashed ? T('rushCashed') : T('rushDone')}</b> +${fmt(o.bank)} · x${o.mult}${o.rec ? ' · <b style="color:var(--gold)">' + T('newRec') + '</b>' : ''}</span>`, 'gold');
   }
+  /** Créature dangereuse : IGNORER ou COMBATTRE */
+  function elite() {
+    const e = G.elite, el = $('eliteB');
+    if (!e) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+    const E = D.ELITES[e.fam];
+    el.innerHTML = `<img src="${FX.creaIcon(E.shape, E.col, 96)}" alt=""><div class="et"><b>${T('eliteN.' + e.fam)}</b><span>${T('eliteTxt')}</span><i class="eb"><i></i></i></div>
+      <div class="ea"><button class="btn ghost" id="eIgn">${T('eliteIgnore')}</button><button class="btn gold" id="eFight">${T('eliteFight')}</button></div>`;
+    el.classList.remove('hidden');
+    $('eIgn').addEventListener('pointerdown', ev => { ev.stopPropagation(); G.eliteIgnore(); });
+    $('eFight').addEventListener('pointerdown', ev => { ev.stopPropagation(); G.eliteFight(); });
+  }
+  function eliteEnd(win, b, got, secs, byKo) {
+    if (win) modal({ pause: 'boss', title: T('eliteWin'), rc: '#ffb000', html: `<div class="rays"><img class="hero" src="${FX.creaIcon(b.shape, b.col, 160)}" alt=""></div><p><b>${T('eliteN.' + b.fam)}</b> · ${fmtTime(secs)}</p>${lootHtml(got)}<p style="font-size:13px">${T('eliteCatch')}</p>`, buttons: [{ t: T('claim'), cls: 'gold' }] });
+    else modal({ pause: 'boss', title: byKo ? 'KO !' : T('eliteFled'), rc: '#ff3355', html: `<img class="hero" style="opacity:.6" src="${FX.creaIcon(b.shape, b.col, 160)}" alt=""><p>${T('eliteFledTxt')}</p>`, buttons: [{ t: T('ok'), cls: 'ghost' }] });
+  }
+  function ko(why) {
+    const el = $('koOv');
+    if (!why) { el.classList.add('hidden'); return; }
+    el.querySelector('span').textContent = F(T('koTxt'), { e: T('koWhy.' + why) || '' }); el.classList.remove('hidden');
+  }
+  function eruptEnd(got, n) { toast(`${ic('chest')}<span><b>${T('eruptEnd')}</b> ${F(T('eruptBombs'), { n })} · ${rewardTxt(got)}</span>`, 'gold'); rewardFx(got); }
   function onbDone(c) {
     modal({ title: T('onb.doneT'), rc: '#ffd23a', html: `<div class="rays"><img src="${FX.creaIcon(c.shape, c.col, 128)}" alt="" style="width:110px;height:110px"></div><p>${T('onb.doneTxt')}</p>`, buttons: [{ t: T('onb.doneBtn'), cls: 'gold' }] });
     document.body.classList.remove('onb'); build2();
@@ -580,7 +618,7 @@ const UI = (() => {
     const pl = $('player'); pl.classList.remove('lvup'); void pl.offsetWidth; pl.classList.add('lvup');
   }
   function dirty() { dirtyF = true; Object.keys(last).forEach(k => { last[k] = ''; }); achHtmlKey = ''; }
-  return { titan, depthEnd, ending, rush, rushEnd, evolve, onbDone, bigBuy, dropCatas, majorEruption, master, death, closeDeath, levelUp, build, update, toast, rewardFx, rewardTxt, modal, closeModal, eventBanner, catastrophe, closeCatas, bossStart, bossEnd, loot, hatch, forged, chest, offline, achToast, dirty, setTab, get tab() { return tab; } };
+  return { titan, depthEnd, ending, elite, eliteEnd, ko, eruptEnd, rush, rushEnd, evolve, onbDone, bigBuy, dropCatas, majorEruption, master, death, closeDeath, levelUp, build, update, toast, rewardFx, rewardTxt, modal, closeModal, eventBanner, catastrophe, closeCatas, bossStart, bossEnd, loot, hatch, forged, chest, offline, achToast, dirty, setTab, get tab() { return tab; } };
 })();
 /* Raccourci utilisé par la couche Playgama */
 const toast = (m, k) => UI.toast(m, k);

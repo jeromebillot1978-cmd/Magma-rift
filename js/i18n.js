@@ -52,7 +52,7 @@ const TXT = {
     chestT: 'FREE CHEST', chestReady: 'OPEN', chestIn: '{t}', chestOpen: 'CHEST OPENED!', chestAd: 'AD · DOUBLE THE CHEST', doubled: 'DOUBLED!',
     offT: 'WHILE YOU WERE AWAY', offTxt: 'The volcano produced for {t}.', offAd: 'AD · COLLECT x2', offOk: 'COLLECT', off24: 'THE VOLCANO WAS WAITING FOR YOU...', off24Txt: 'Welcome back, magma master. A special gift awaits.',
     ev: {
-      eruption: ['VOLCANIC ERUPTION', 'Production x5'], ash: ['ASH STORM', 'Critical hits x3'], meteor: ['METEOR STRIKE', 'Tap the meteor for huge loot!'], dragon: ['CELESTIAL DRAGON', 'Tap the dragon 5 times!'],
+      eruption: ['VOLCANIC ERUPTION', 'Production x3 · magma rain · tap the bombs!'], ash: ['ASH STORM', 'Critical hits x3'], meteor: ['METEOR STRIKE', 'Tap the meteor for huge loot!'], dragon: ['CELESTIAL DRAGON', 'Tap the dragon 5 times!'],
     },
     evDouble: 'AD · DOUBLE IT', evLoot: 'LOOT!', evMissed: 'Too late...',
     zev: { geyser: 'Lava Geyser', cinders: 'Living Cinders', flow: 'Obsidian Flow', echo: 'Crystal Echo', anvil: 'Ancient Anvil', ritual: 'Rune Ritual', tide: 'Black Tide', void: 'Void Shard' },
@@ -129,7 +129,7 @@ const TXT = {
     chestT: 'COFFRE GRATUIT', chestReady: 'OUVRIR', chestIn: '{t}', chestOpen: 'COFFRE OUVERT !', chestAd: 'PUB · DOUBLER LE COFFRE', doubled: 'DOUBLÉ !',
     offT: 'PENDANT TON ABSENCE', offTxt: 'Le volcan a produit pendant {t}.', offAd: 'PUB · RÉCUPÉRER x2', offOk: 'RÉCUPÉRER', off24: 'LE VOLCAN VOUS ATTENDAIT...', off24Txt: 'Bon retour, maître du magma. Un cadeau spécial t\'attend.',
     ev: {
-      eruption: ['ÉRUPTION VOLCANIQUE', 'Production x5'], ash: ['TEMPÊTE DE CENDRES', 'Critiques x3'], meteor: ['PLUIE DE MÉTÉORE', 'Touche le météore pour un gros butin !'], dragon: ['DRAGON CÉLESTE', 'Touche le dragon 5 fois !'],
+      eruption: ['ÉRUPTION VOLCANIQUE', 'Production x3 · pluie de magma · touche les bombes !'], ash: ['TEMPÊTE DE CENDRES', 'Critiques x3'], meteor: ['PLUIE DE MÉTÉORE', 'Touche le météore pour un gros butin !'], dragon: ['DRAGON CÉLESTE', 'Touche le dragon 5 fois !'],
     },
     evDouble: 'PUB · DOUBLER', evLoot: 'BUTIN !', evMissed: 'Trop tard...',
     zev: { geyser: 'Geyser de lave', cinders: 'Braises vivantes', flow: 'Coulée d\'obsidienne', echo: 'Écho cristallin', anvil: 'Enclume ancienne', ritual: 'Rituel des runes', tide: 'Marée noire', void: 'Éclat du vide' },
@@ -333,3 +333,25 @@ Object.assign(TXT.fr, {
   weeklyT: 'DÉFI DE LA SEMAINE · MEILLEURE RUÉE', weeklyTxt: 'Score = magma gagné pendant une Ruée, en secondes de production. Remise à zéro chaque lundi.', weeklyScore: 'Ton meilleur score cette semaine', lbOpen: 'VOIR LE CLASSEMENT',
   recT: 'RECORDS PERSONNELS', recRush: 'Meilleure Ruée', recCombo: 'Plus long combo', recDepth: 'Étage le plus profond', recFlaw: 'Boss sans une égratignure', recRift: 'Rift scellé en',
 });
+Object.assign(TXT.en, {
+  rushOffer: 'TAP TO START · x3 → x20, cash out before it explodes!', rushCash: 'CASH OUT', rushNext: 'x{m} in {t}s', rushMax: 'MAX MULTIPLIER!', heatL: 'HEAT',
+  rushAd: 'AD · COOL DOWN -35 % HEAT', rushCooled: 'The volcano cools down!', rushSurge: 'HEAT SURGE!', rushBoom: 'EXPLOSION!', rushLost: 'The Rush bank ({v}) is lost. Nothing else.', rushCashed: 'CASHED OUT!', rushDone: 'The Rush calms down: cashed out.',
+  pressL: 'PRESSURE', eruptL: 'ERUPTION', eruptStart: 'ERUPTION! Magma rain, rare monsters, better loot. Tap the lava bombs!', eruptEnd: 'Eruption over!', eruptBombs: '{n} bombs defused', eruptLost: 'KO: the eruption loot is lost (everything else is kept).',
+  eliteN: { dragon: 'Ember Dragon', worm: 'Giant Worm', golem: 'Mad Golem', sala: 'Furious Salamander', bird: 'Wild Griffin', spirit: 'Wandering Ifrit' },
+  eliteTxt: 'A dangerous creature! Big rewards if you win. If you lose, it just runs away.', eliteIgnore: 'IGNORE', eliteFight: 'FIGHT!', eliteGone: 'The dangerous creature left.',
+  eliteWin: 'ELITE DEFEATED!', eliteCatch: 'Chance to catch an epic creature of its family!', eliteFled: 'IT RAN AWAY', eliteFledTxt: 'No loss: only this fight\'s loot escapes you.',
+  koTxt: 'You keep everything. Only {e} is lost.', koWhy: { boss: 'this fight\'s loot', eruption: 'the eruption loot', elite: 'this fight\'s loot' }, koBoss: 'Hearts come back in a few seconds.',
+  enrBtn: 'ENRAGED x3', enrWin: 'ENRAGED BOSS DEFEATED!', enrRelic: 'Unique relic: +5 % production forever!', enrLose: 'Only the enraged bonus is lost.', relicT: 'Enraged relic',
+});
+Object.assign(TXT.fr, {
+  rushOffer: 'TOUCHE POUR LANCER · x3 → x20, encaisse avant l\'explosion !', rushCash: 'ENCAISSER', rushNext: 'x{m} dans {t} s', rushMax: 'MULTIPLICATEUR MAX !', heatL: 'CHALEUR',
+  rushAd: 'PUB · REFROIDIR -35 % DE CHALEUR', rushCooled: 'Le volcan refroidit !', rushSurge: 'POUSSÉE DE CHALEUR !', rushBoom: 'EXPLOSION !', rushLost: 'La cagnotte de la Ruée ({v}) est perdue. Rien d\'autre.', rushCashed: 'ENCAISSÉ !', rushDone: 'La Ruée s\'apaise : encaissé.',
+  pressL: 'PRESSION', eruptL: 'ÉRUPTION', eruptStart: 'ÉRUPTION ! Pluie de magma, monstres rares, meilleur butin. Touche les bombes de lave !', eruptEnd: 'Éruption terminée !', eruptBombs: '{n} bombes désamorcées', eruptLost: 'KO : le butin de l\'éruption est perdu (tout le reste est gardé).',
+  eliteN: { dragon: 'Dragon de braise', worm: 'Ver géant', golem: 'Golem fou', sala: 'Salamandre furieuse', bird: 'Griffon sauvage', spirit: 'Ifrit errant' },
+  eliteTxt: 'Une créature dangereuse ! Grosses récompenses si tu gagnes. Si tu perds, elle s\'enfuit simplement.', eliteIgnore: 'IGNORER', eliteFight: 'COMBATTRE !', eliteGone: 'La créature dangereuse est partie.',
+  eliteWin: 'ÉLITE VAINCUE !', eliteCatch: 'Chance de capturer une créature épique de sa famille !', eliteFled: 'ELLE S\'ENFUIT', eliteFledTxt: 'Aucune perte : seul le butin de ce combat t\'échappe.',
+  koTxt: 'Tu gardes tout. Seul {e} est perdu.', koWhy: { boss: 'le butin de ce combat', eruption: 'le butin de l\'éruption', elite: 'le butin de ce combat' }, koBoss: 'Tes cœurs reviennent dans quelques secondes.',
+  enrBtn: 'ENRAGÉ x3', enrWin: 'BOSS ENRAGÉ VAINCU !', enrRelic: 'Relique unique : +5 % de production pour toujours !', enrLose: 'Seul le bonus du mode enragé est perdu.', relicT: 'Relique enragée',
+});
+Object.assign(TXT.en, { eggChoice: '{e} egg', eggChoiceTxt: 'Open it now, or incubate it 15 min: rare x2, epic x3… but 20 % risk of a partial failure (one rarity lower).', eggOpen: 'OPEN NOW', eggIncub: 'INCUBATE 15 MIN', incubFull: 'Incubator full', incubT: 'INCUBATOR', incubEmpty: 'Empty', incubOpen: 'HATCH', incubFail: 'Partial failure! The egg cracked: one rarity lower, +{n} embers.' });
+Object.assign(TXT.fr, { eggChoice: 'Œuf {e}', eggChoiceTxt: 'Ouvre-le tout de suite, ou incube-le 15 min : rare x2, épique x3… mais 20 % de risque d\'échec partiel (une rareté de moins).', eggOpen: 'OUVRIR', eggIncub: 'INCUBER 15 MIN', incubFull: 'Incubateur plein', incubT: 'INCUBATEUR', incubEmpty: 'Vide', incubOpen: 'ÉCLORE', incubFail: 'Échec partiel ! L\'œuf s\'est fêlé : une rareté de moins, +{n} braises.' });

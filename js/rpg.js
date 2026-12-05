@@ -46,7 +46,7 @@ const R = (() => {
     const z = S.zone, L = G.tal('luck');
     let cs = D.CREATURES.filter(c => c.src === 'w' && c.rar <= 2 && c.zone <= z && c.zone >= z - 1); if (!cs.length) cs = D.CREATURES.filter(c => c.src === 'w' && c.zone === 0);
     const pool = cs.map(wildDef);
-    const w = pool.map(m => WILD_W[m.rar] * (m.rar ? 1 + 0.08 * L : 1)), tot = w.reduce((a, b) => a + b);
+    const er = G.erupting(), w = pool.map(m => WILD_W[m.rar] * (m.rar ? (1 + 0.08 * L) * (er ? 4 : 1) : 1)), tot = w.reduce((a, b) => a + b);
     let r = Math.random() * tot, def = pool[0]; for (let i = 0; i < pool.length; i++) { r -= w[i]; if (r <= 0) { def = pool[i]; break; } }
     const st = stats(def, z), dir = Math.random() < 0.5 ? 1 : -1;
     const m = { crack: !!fromCrack, def, z, key: def.id + '@' + z, hp: st.hp, max: st.hp, dmg: st.dmg, xp: st.xp, loot: st.loot, tier: st.tier, x: fromCrack ? 0.5 - dir * rnd(0.3, 0.42) : dir > 0 ? -0.08 : 1.08, dir, t: 0, atkT: 0.8, hitT: 0, fight: false };
@@ -77,6 +77,7 @@ const R = (() => {
   }
   function kill(m) {
     m.dead = true; const q = monXY(m);
+    G.pressAdd(D.PRESS.kill);
     const got = G.give(Object.assign({ crystals: 1 + (Math.random() * 3 | 0) }, m.loot)); gainXp(m.xp);
     S.cnt.kills++; S.zk[m.z] = (S.zk[m.z] || 0) + 1; G.Q.add('kill', 1);
     const e = S.dex[m.key]; e.k++;
@@ -119,7 +120,7 @@ const R = (() => {
     if (!fighting && S.inst < 70) S.pl.hp = Math.min(maxHp(), S.pl.hp + maxHp() * D.PLAYER.regen * dt);
     // monstres
     if (!G.boss && !G.halted) {
-      spawnT -= dt * (1 + 0.06 * G.tal('disc'));
+      spawnT -= dt * (1 + 0.06 * G.tal('disc')) * (G.erupting() ? 4 : 1);
       if (spawnT <= 0 && mons.length < (S.zone >= 4 ? 2 : 1) && S.onb >= G.ONB_DONE) { spawnT = rnd(D.MON_SPAWN[0], D.MON_SPAWN[1]); spawn(); }
     }
     for (const m of mons) {

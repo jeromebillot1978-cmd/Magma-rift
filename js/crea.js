@@ -78,11 +78,13 @@ const K = (() => {
     return p;
   }
   /** Œuf : type 0 commun · 1 rare · 2 épique · 3 légendaire */
-  function hatch(type = 0, paid = false) {
+  function hatch(type = 0, paid = false, boost = false) {
     const E = D.EGGS[Math.max(0, Math.min(3, type))];
     if (paid) { if (S.crystals < E.cost) { UI.toast(F(T('notEnough'), { r: T('res.crystals') }), 'bad'); return null; } S.crystals -= E.cost; }
-    const L = G.tal('luck'), w = E.w.map((v, i) => v * (i >= 2 ? 1 + 0.08 * L : 1));
+    const L = G.tal('luck'), BX = boost ? [1, 2, 3, 3] : [1, 1, 1, 1], w = E.w.map((v, i) => v * (i >= 2 ? 1 + 0.08 * L : 1) * BX[i]);
     let r = Math.random() * w.reduce((a, b) => a + b), rar = 0; for (; rar < 3; rar++) { r -= w[rar]; if (r <= 0) break; }
+    // œuf incubé : risque d'échec partiel (une rareté de moins, quelques braises en consolation)
+    if (boost && Math.random() < D.INCUB.fail) { rar = Math.max(0, rar - 1); S.embers += D.INCUB.consol; UI.toast(F(T('incubFail'), { n: D.INCUB.consol }), 'bad'); }
     if (rar === 3) {
       const legs = D.CREATURES.filter(c => c.rar === 3 && c.src[0] === 'f' && !has(c.id));
       if (legs.length) { fragment(legs[Math.random() * legs.length | 0].id); return null; }
@@ -90,6 +92,16 @@ const K = (() => {
     }
     const pool = eggPool(rar), c = pool[Math.random() * pool.length | 0];
     return add(c.id);
+  }
+  /* ---------- Œufs instables : incuber 15 min (rare x2, épique x3) avec un risque d'échec partiel ---------- */
+  function incubate(type) {
+    const E = D.EGGS[type]; if (!E || S.incub.length >= D.INCUB.slots) return;
+    if (S.crystals < E.cost) { UI.toast(F(T('notEnough'), { r: T('res.crystals') }), 'bad'); return; }
+    S.crystals -= E.cost; S.incub.push({ type, at: Date.now() + D.INCUB.time }); Snd.play('power', 0.6, 0.9); save();
+  }
+  function incubClaim(i) {
+    const o = S.incub[i]; if (!o || o.at > Date.now()) return;
+    S.incub.splice(i, 1); hatch(o.type, false, true); save();
   }
   function levelUp(id) {
     const o = S.crea[id]; if (!o || o.l >= D.CREA_MAX) return;
@@ -115,5 +127,5 @@ const K = (() => {
     S.team = (S.team || []).filter(has);
     for (const id of Object.keys(S.crea)) { S.seen[id] = 1; if (S.team.length < D.TEAM_MAX && !inTeam(id)) S.team.push(id); }
   }
-  return { lv, has, team, inTeam, stage, name, syn, synV, famCount, role, val, bonus, missedFrac, rushExtra, rushStart, bossHearts, offHours, rockEase, points, pct, counts, claimColl, add, fragment, hatch, levelUp, equip, migrate };
+  return { incubate, incubClaim, lv, has, team, inTeam, stage, name, syn, synV, famCount, role, val, bonus, missedFrac, rushExtra, rushStart, bossHearts, offHours, rockEase, points, pct, counts, claimColl, add, fragment, hatch, levelUp, equip, migrate };
 })();

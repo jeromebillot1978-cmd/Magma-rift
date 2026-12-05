@@ -80,6 +80,7 @@ D.EGGS = [
   { id: 'epic', cost: 400, w: [0, 0, 85, 15], col: '#c05cff' }, { id: 'legend', cost: 1000, w: [0, 0, 40, 60], col: '#ffb000' },
 ];
 D.EGG_COST = 50;
+D.INCUB = { time: 15 * 60e3, slots: 2, fail: 0.2, consol: 60 };
 D.EGG_AD_CD = 15 * 60e3;               // œuf gratuit (pub) toutes les 15 min
 // collection : vue 1 point, possédée 2, forme finale 3 → 150 points · paliers 25/50/75/100 %
 D.COLL_TIERS = [{ p: 0.25, prod: 0.1, crystals: 100 }, { p: 0.5, prod: 0.25, crystals: 300 }, { p: 0.75, prod: 0.5, crystals: 800 }, { p: 1, prod: 1, crystals: 2000 }];
@@ -155,7 +156,20 @@ D.EVENTS = {
 };
 D.EV_MIN = 150; D.EV_MAX = 260;
 // Ruée : proposée toutes les 2 à 3 min, 10 s pour accepter, 25 s · la Chaleur ne monte qu'en frappant
-D.RUSH = { min: 120, max: 180, offer: 10, dur: 25, dropEvery: 0.35, heatTap: 3.2, heatDecay: 14, maxMult: 5, boomSec: 60 };                    // secondes entre deux évènements
+// Ruée à risque : paliers [secondes, multiplicateur] ; la chaleur monte de plus en plus vite ; frapper chauffe, attraper refroidit
+D.RUSH = { min: 120, max: 180, first: 200, offer: 10, maxDur: 58, dropEvery: 0.35, tiers: [[0, 3], [10, 5], [20, 8], [30, 12], [40, 20]],
+  heatBase: 1.0, heatAcc: 0.055, heatTap: 0.22, heatCatch: 2.5, adCool: 35 };
+// Pression volcanique : monte en Ruée, en combat, pendant les évènements → éruption (pluie de magma, monstres rares, butin)
+D.PRESS = { rush: 1.4, fight: 1.1, ev: 0.6, decay: 0.12, boom: 25, kill: 3, dropEvery: 0.45, bombMin: 1.8, bombMax: 2.8, bombG: 0.11 };
+D.HEARTS = 5; D.HEART_REGEN = 40; D.KO_TIME = 3;
+// Créatures dangereuses (élites)
+D.ELITE = { first: 420, min: 240, max: 360, minPlay: 360, offer: 15, hpSec: 90, time: 50, catch: 0.3 };
+D.ELITES = {
+  dragon: { shape: 'dragon', col: '#ff3a1a', pat: 5 }, worm: { shape: 'worm', col: '#ff9a00', pat: 3 }, golem: { shape: 'golem', col: '#c04a2a', pat: 2 },
+  sala: { shape: 'salamander', col: '#ff2a6a', pat: 1 }, bird: { shape: 'bat', col: '#ffb000', pat: 6 }, spirit: { shape: 'priest', col: '#c05cff', pat: 4 },
+};
+// Boss enragés : PV x2, attaques 35 % plus rapides, récompenses x3, une relique unique (+5 % de production) par boss
+D.ENR = { hp: 2, speed: 0.65, mult: 3, relic: 0.05 };                    // secondes entre deux évènements
 D.WORLD_EVENTS = ['bloodmoon', 'lavatide', 'starfall'];   // 3 évènements mondiaux (rotation quotidienne)
 
 /* ---------- Rétention ---------- */

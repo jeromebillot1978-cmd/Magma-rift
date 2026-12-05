@@ -591,3 +591,37 @@ body.bossOn #player,body.bossOn #buffs,body.bossOn #combo,body.bossOn #rush{disp
 .titan.ready{border-color:#ff5ad2;animation:glow 1.2s infinite} .titan.ready svg{color:#ff5ad2}
 .keepGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;text-align:left;font-size:12.5px}
 .keepGrid div{padding:8px;border-radius:10px;background:rgba(0,0,0,.35)} .keepGrid b{display:block;color:var(--gold);margin-bottom:3px}
+
+/* ===== Danger : Ruée à risque, pression, cœurs, élites, KO ===== */
+#rush.on{pointer-events:none} #rush.on #rushCash,#rush.on .adb{pointer-events:auto}
+#rush .rh{display:flex;align-items:baseline;gap:8px;justify-content:space-between}
+#rush .rm{font:900 30px var(--fn);color:#ffd23a;text-shadow:0 0 14px #ff6a00} #rush .rn{font:800 12px var(--fb);color:#ffcf9a;flex:1;text-align:left} #rush .rb{font:900 16px var(--fn);color:#5cff9d}
+#rush .heat em{position:absolute;right:6px;top:-1px;font:800 9px var(--fb);font-style:normal;color:#fff;opacity:.8}
+#rush.crit .heat{animation:pulse .15s infinite alternate;box-shadow:0 0 16px #ff1a1a} #rush.crit{border-color:#ff1a1a}
+#rushCash{width:100%;margin-top:6px;padding:9px 10px;border-radius:14px;border:2px solid #fff3b0;background:linear-gradient(180deg,#ffe066,#e09a00);color:#3a1a00;cursor:pointer;display:flex;justify-content:space-between;align-items:center;box-shadow:0 0 18px rgba(255,210,60,.6)}
+#rushCash b{font:900 15px var(--fh);letter-spacing:1px} #rushCash span{font:900 15px var(--fn)}
+#rush.hot #rushCash{animation:urge .35s infinite alternate}
+.hrt{font-size:13px;color:#ff3355;letter-spacing:1px;line-height:1;text-shadow:0 0 6px rgba(255,0,48,.6)} .hrt i{font-style:normal;color:rgba(255,255,255,.18);text-shadow:none}
+#player.hurt .hrt{animation:pulse .5s infinite alternate}
+#press{right:8px;top:50%;transform:translateY(-50%);width:34px;display:flex;flex-direction:column;align-items:center;gap:3px;z-index:4;pointer-events:none}
+#press b{font:900 8px var(--fn);letter-spacing:.5px;color:#ffcf9a;writing-mode:vertical-rl;transform:rotate(180deg)}
+#press .pb{width:12px;height:110px;border-radius:7px;background:rgba(0,0,0,.45);border:1px solid rgba(255,140,60,.4);position:relative;overflow:hidden}
+#press .pb i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(0deg,#ffb347,#ff5a1a,#ff1a1a);transition:height .3s}
+#press small{font:900 10px var(--fn);color:#fff}
+#press.p50 .pb{box-shadow:0 0 10px rgba(255,90,0,.6)} #press.p75 .pb{animation:pulse .4s infinite alternate;border-color:#ff3a1a}
+#press.erupt b{color:#ffd23a} #press.erupt .pb i{background:linear-gradient(0deg,#ffd23a,#fff3b0)}
+#eliteB{left:50%;top:50%;transform:translate(-50%,-50%);z-index:7;width:min(92%,380px);padding:12px;border-radius:18px;background:rgba(30,6,4,.94);border:2px solid #ff3a1a;box-shadow:0 0 30px rgba(255,40,20,.6);display:grid;grid-template-columns:72px 1fr;gap:10px;align-items:center;pointer-events:auto;animation:onbIn .35s}
+#eliteB img{width:72px;height:72px;animation:pulse .6s infinite alternate} #eliteB .et b{display:block;font:900 17px var(--fh);color:#ff7a5a} #eliteB .et span{font-size:12.5px;color:#ffd8c8}
+#eliteB .eb{display:block;height:4px;border-radius:2px;background:rgba(255,255,255,.12);margin-top:6px;position:relative;overflow:hidden} #eliteB .eb i{position:absolute;inset:0 auto 0 0;background:#ff3a1a}
+#eliteB .ea{grid-column:1/-1;display:grid;grid-template-columns:1fr 1.4fr;gap:8px} #eliteB .ea .btn{min-height:46px}
+#koOv{inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:radial-gradient(circle,rgba(80,0,0,.55),rgba(0,0,0,.8));pointer-events:none}
+#koOv b{font:900 64px var(--fh);color:#ff2a2a;text-shadow:0 0 30px #ff0000,0 4px 0 #400;animation:pulse .4s infinite alternate} #koOv span{font:800 14px var(--fb);color:#fff;text-align:center;max-width:85%}
+.boss .bb{display:flex;flex-direction:column;gap:4px;align-items:stretch} .enrB{padding:5px 8px;font-size:10.5px;background:linear-gradient(180deg,#c01a1a,#6a0a0a);border-color:#ff5a5a;color:#fff}
+.relic{color:#ff5a5a}
+body.bossOn #press,body.bossOn #eliteB{display:none!important}
+@media (orientation:portrait){ #press .pb{height:70px} #press{right:4px} #rush .rm{font-size:22px} #rushCash{padding:6px 8px} #rushCash b,#rushCash span{font-size:13px} #koOv b{font-size:48px} }
+
+.incub{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px;align-items:center;margin-top:6px} .incub>b{font:900 11px var(--fn);color:#ff9ae6;writing-mode:vertical-rl;transform:rotate(180deg)}
+.incub .slot{min-height:70px} .incub .slot .btn{padding:4px 8px;font-size:11px;min-height:30px}
+.wob{animation:wob 1.2s infinite} @keyframes wob{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+@media (orientation:portrait){ body.rushOn #toasts{display:none} }

@@ -18,15 +18,15 @@ const G = (() => {
   function prodMult() {
     return Math.pow(D.ZONE_MULT, S.zonesOpen - 1) * (1 + D.SOUL_PROD * S.soulsLife) * (1 + 0.005 * achN()) * (1 + D.BOSS_TROPHY * trophies())
       * (1 + creaB('prod') + creaB('dragon')) * (1 + creaB('all')) * (1 + artV('prod')) * (1 + D.TALENTS[0].v * tal('speed'))
-      * (rank() >= 5 ? 3 : 1) * (worldEv() === 'lavatide' ? 1.5 : 1) * R.levelMult() * Math.pow(2, S.titans);
+      * (rank() >= 5 ? 3 : 1) * (worldEv() === 'lavatide' ? 1.5 : 1) * R.levelMult() * Math.pow(2, S.titans) * (1 + D.ENR.relic * Object.keys(S.enr || {}).length);
   }
-  let halted = 0, rush = null, rushT = 150;
+  let halted = 0, rush = null, rushT = D.RUSH.first;
   const rushOn = () => !!rush && rush.phase === 'on';                                   // catastrophe : production stoppée (s)
   const fusion = () => false;
   const evOn = k => ev && ev.type === k && ev.t > 0;
   function tempMult() {
     if (halted > 0 || R.dead) return 0;
-    return (evOn('eruption') ? 5 : 1) * (rushOn() ? rush.mult : 1) * (S.speedUntil > now() ? 2 : 1) * (S.masterUntil > now() ? D.DROP.masterMult : 1);
+    return (evOn('eruption') ? 3 : 1) * (S.speedUntil > now() ? 2 : 1) * (S.masterUntil > now() ? D.DROP.masterMult : 1);
   }
   const dangerMalus = () => 0;
   const dangerMult = () => 1 - dangerMalus();
@@ -39,7 +39,7 @@ const G = (() => {
   const clickVal = () => (clickBase() * prodMult() + mpsStable() * D.CLICK_FROM_MPS) * (1 + artV('click')) * (1 + creaB('all')) * tempMult();
   const critChance = () => Math.min(0.75, (0.03 + creaB('critC') + artV('critC') + D.TALENTS[1].v * tal('crit')) * (evOn('ash') ? 3 : 1));
   const critDmg = () => 10 * (1 + creaB('critD') + artV('critD') + 0.2 * tal('crit') + (worldEv() === 'bloodmoon' ? 0.5 : 0));
-  const dropMult = () => (1 + creaB('drop') + creaB('all') + artV('drop') + D.TALENTS[2].v * tal('luck'));
+  const dropMult = () => (evOn('eruption') ? 1.5 : 1) * (1 + creaB('drop') + creaB('all') + artV('drop') + D.TALENTS[2].v * tal('luck'));
   const comboMaxMult = () => 2 + artV('combo');
   let combo = 0, comboT = 0;
   const comboMult = () => 1 + Math.min(combo, 100) / 100 * (comboMaxMult() - 1);
@@ -105,11 +105,11 @@ const G = (() => {
   function rockHit(force, auto) {
     if (!rock) newRock();
     rock.hp -= rushOn() ? rock.hp : force * rockForce(); FX.rockHit(auto);
-    if (rushOn() && !auto) rushHeat(D.RUSH.heatTap);
+    if (rushOn() && !auto) { rush.heat += D.RUSH.heatTap; rush.taps++; }
     if (rock.hp > 0) return;
     const k = rock.kind, x = FX.rockX(), y = FX.rockY();
     let m = rockGain(); if (k === 'gold') m *= D.ROCK.goldX;
-    earn(m); S.cnt.rocks = (S.cnt.rocks || 0) + 1;
+    earn(m); S.cnt.rocks = (S.cnt.rocks || 0) + 1; if (rushOn()) rushBank(m);
     FX.rockBreak(k, m);
     if (k === 'gold') { FX.float(T('rock.gold'), x, y - 70, '#ffd23a', 20); Snd.play('record', 0.6, 1.3); buzz([20, 20, 40]); }
     else if (k === 'crystal') { S.crystals += 2; FX.float('+2', x + 30, y - 60, D.RES_COL.crystals, 20, 'crystals'); FX.float(T('rock.crystal'), x, y - 90, D.RES_COL.crystals, 16); Snd.play('blue', 0.6, 1.3); }
@@ -187,6 +187,7 @@ const G = (() => {
   function hitObj(o, px, py) {
     if (o.type === 'drop') { dropCatch(o, px, py, false); buzz(8); return; }
     if (o.type === 'egg') { onbEgg(o); return; }
+    if (o.type === 'bomb') { bombHit(o, px, py); return; }
     if (o.type === 'bubble') {
       o.dead = true; S.cnt.bubbles++; Q.add('bubble', 1); Snd.play('pop', 0.6, 1.4); buzz(10);
       const r = Math.random();
@@ -229,9 +230,10 @@ const G = (() => {
   function bossStart(id, force, def) {
     const b = def || D.BOSSES.find(x => x.id === id); if (!b || boss || rushOn() || (!force && !def && bossReady(b) !== 'ok')) return;
     const keep = def ? 0 : Math.min(b.hp * 0.9, S.bossDmg[b.id] || 0);
-    const hearts = D.BOSS.hearts + K.bossHearts();
-    boss = { b, hp: b.hp - keep, max: b.hp, t: D.BOSS_TIME, revived: false, hitT: 0, dealt: 0, hearts, maxHearts: hearts, lane: 1, inv: 0,
-      phase: 0, atkT: 2, atks: [], balls: [], adds: [], weak: null, pat: D.BOSS_PAT[bossIdx(b)] || D.BOSS_PAT[4], shield: bossIdx(b) === 2, t0: now() };
+    if (ko) return;
+    const idx = b.pat != null ? b.pat : bossIdx(b.base || b);
+    boss = { b, hp: b.hp - keep, max: b.hp, t: b.time || D.BOSS_TIME, revived: false, hitT: 0, dealt: 0, hearts: Math.max(1, hearts), maxHearts: maxHearts(), lane: 1, inv: 0, speed: b.speed || 1,
+      phase: 0, atkT: 2, atks: [], balls: [], adds: [], weak: null, pat: D.BOSS_PAT[idx] || D.BOSS_PAT[4], shield: idx === 2, t0: now() };
     combo = 0; R.clear(); if (!def && !S.dex[b.id]) S.dex[b.id] = { k: 0, seen: now(), best: 0 };
     for (const o of objs) if (o.type === 'drop') o.dead = true;
     FX.bossIn(b); UI.bossStart(boss); Snd.play('warn', 0.8, 0.7); Snd.play('hit', 0.8, 0.5); buzz(80);
@@ -252,7 +254,7 @@ const G = (() => {
   function bossLane(l) { if (!boss) return; boss.lane = clamp(l, 0, 2); FX.laneMove(); }
   function bossSwipe(dir) { if (boss) bossLane(boss.lane + dir); }
   function bossAttack() {
-    const P = boss.pat[boss.phase], kind = P[Math.random() * P.length | 0], L = () => Math.random() * 3 | 0, warn = D.BOSS.warn[boss.phase];
+    const P = boss.pat[boss.phase], kind = P[Math.random() * P.length | 0], L = () => Math.random() * 3 | 0, warn = D.BOSS.warn[boss.phase] * boss.speed;
     const hit = (lanes, w = warn, sh = 'slam') => boss.atks.push({ lanes, t: w, w, sh });
     switch (kind) {
       case 'slam': hit([L()]); break;
@@ -270,8 +272,8 @@ const G = (() => {
   }
   function bossHurt() {
     if (boss.inv > 0) return;
-    boss.hearts--; boss.inv = 0.9; FX.hurt(0.25); Snd.play('hit', 0.7, 1.2); buzz([60, 30, 60]);
-    if (boss.hearts <= 0) bossLose();
+    boss.hearts--; hearts = boss.hearts; boss.inv = 0.9; FX.hurt(0.25); Snd.play('hit', 0.7, 1.2); buzz([60, 30, 60]); regenT = D.HEART_REGEN;
+    if (boss.hearts <= 0) { bossLose(true); koStart(boss ? 'boss' : 'boss'); }
   }
   function bossTick(dt) {
     boss.t -= dt; boss.hitT = Math.max(0, boss.hitT - dt); boss.inv = Math.max(0, boss.inv - dt);
@@ -280,7 +282,7 @@ const G = (() => {
     const pass = mpsStable() * tempMult() * D.BOSS.passK * (1 + artV('boss')) * (1 + K.bonus('boss')) * (boss.shield ? 0.25 : 1) * dt;
     boss.hp -= pass; boss.dealt += pass;
     boss.atkT -= dt;
-    if (boss.atkT <= 0 && !boss.atks.length) { boss.atkT = D.BOSS.every[boss.phase] * rnd(0.85, 1.15); bossAttack(); }
+    if (boss.atkT <= 0 && !boss.atks.length) { boss.atkT = D.BOSS.every[boss.phase] * boss.speed * rnd(0.85, 1.15); bossAttack(); }
     for (const a of boss.atks) {
       a.t -= dt;
       if (a.t <= 0 && !a.done) {
@@ -300,14 +302,17 @@ const G = (() => {
     if (boss.hp <= 0) bossWin(); else if (boss.t <= 0) bossLose();
   }
   function bossWin() {
-    const b = boss.b, first = !S.bossWin[b.id], secs = (now() - boss.t0) / 1000, hearts = boss.hearts; boss = null;
+    const b = boss.b, first = !S.bossWin[b.id], secs = (now() - boss.t0) / 1000, hLeft = boss.hearts; boss = null;
+    hearts = Math.max(1, hLeft);
     if (b.depth) { depthWin(b, secs); return; }
+    if (b.elite) { eliteWin(b, secs); return; }
+    if (b.enr) { enrWin(b, secs); return; }
     const r = Object.assign({}, b.reward); if (!first) for (const k in r) r[k] = Math.ceil(r[k] / 2);
     r.msec = (first ? 30 : 10);
     const got = give(r); S.bossWin[b.id] = 1; S.runBoss[b.id] = 1; S.bossAt[b.id] = now(); delete S.bossDmg[b.id];
     S.cnt.bosses++; Q.add('boss', 1); S.dex[b.id].k++; R.gainXp(120 * (b.world ? 20 : b.zone + 1)); if (window.CG) CG.happytime();
     const best = S.rec.boss || {}; const recB = !best[b.id] || secs < best[b.id]; if (recB) { best[b.id] = Math.round(secs * 10) / 10; S.rec.boss = best; }
-    if (hearts === D.BOSS.hearts + K.bossHearts()) S.rec.flawless = Object.assign(S.rec.flawless || {}, { [b.id]: 1 });
+    if (hLeft >= maxHearts()) S.rec.flawless = Object.assign(S.rec.flawless || {}, { [b.id]: 1 });
     // créature de boss ou fragment de légendaire
     const cr = D.CREATURES.find(c => c.src === 'b' + b.zone || c.src === 'f' + b.zone || (b.world && c.src === 'b' + b.id));
     if (cr) setTimeout(() => (cr.src[0] === 'f' ? K.fragment(cr.id) : K.add(cr.id)), 900);
@@ -315,18 +320,19 @@ const G = (() => {
     UI.bossEnd(true, b, got, first, false, secs, recB); bossEndT = now();
     if (b.final && first) { S.rec.riftDays = Math.round((now() - S.first) / 864e5 * 10) / 10; LB.submit('rift_speed', Math.max(1, Math.round((now() - S.first) / 60000))); setTimeout(() => UI.ending(), 2500); }
   }
-  function bossLose() {
-    const b = boss.b; FX.bossOut(false); Snd.play('penalty', 0.6);
-    if (!b.depth) S.bossDmg[b.id] = Math.max(S.bossDmg[b.id] || 0, (b.hp - Math.max(0, boss.hp)) * D.BOSS.keep);
-    UI.bossEnd(false, b, null, false, !boss.revived && PG.rewardedOk());
+  function bossLose(byKo) {
+    const b = boss.b; FX.bossOut(false); Snd.play('penalty', 0.6); hearts = Math.max(0, boss.hearts);
+    if (b.elite) { UI.eliteEnd(false, b, null, 0, byKo); boss = null; return; }
+    if (!b.depth && !b.enr) S.bossDmg[b.id] = Math.max(S.bossDmg[b.id] || 0, (b.hp - Math.max(0, boss.hp)) * D.BOSS.keep);
+    UI.bossEnd(false, b, null, false, !boss.revived && !byKo && PG.rewardedOk(), 0, false, { enr: b.enr, ko: byKo });
     pendingRevive = boss; boss = null;
   }
   let pendingRevive = null;
   function bossRevive() {
     if (!pendingRevive || pendingRevive.revived) return;
-    ad('revive', () => { boss = pendingRevive; pendingRevive = null; boss.revived = true; boss.t = Math.max(boss.t, 20); boss.hearts = Math.max(boss.hearts, 0) + 2; boss.inv = 2; boss.atks = []; boss.balls = []; FX.bossIn(boss.b); UI.bossStart(boss); UI.closeModal(); });
+    ad('revive', () => { boss = pendingRevive; pendingRevive = null; boss.revived = true; boss.t = Math.max(boss.t, 20); boss.hearts = Math.max(boss.hearts, 0) + 2; hearts = boss.hearts; boss.inv = 2; boss.atks = []; boss.balls = []; FX.bossIn(boss.b); UI.bossStart(boss); UI.closeModal(); });
   }
-  function bossRetry() { const p = pendingRevive; pendingRevive = null; if (p) setTimeout(() => (p.b.depth ? depthFight() : bossStart(p.b.id, true)), 300); }
+  function bossRetry() { const p = pendingRevive; pendingRevive = null; if (p && !p.b.elite) setTimeout(() => (p.b.depth ? depthFight() : p.b.enr ? bossEnraged(p.b.id) : bossStart(p.b.id, true)), 300); }
   function bossGiveUp() { if (!boss) return; boss.t = 0; }
 
   /* ---------- Profondeurs : étages infinis après le boss final ---------- */
@@ -557,7 +563,7 @@ const G = (() => {
   }
   function dropCatch(o, px, py, auto) {
     o.dead = true; const v = o.tutDrop ? 25 : dropValue() * (o.gold ? 5 : 1); earn(v); S.cnt.dropsOk++; Q.add('drop', 1);
-    dropExtra(o, px, py, 1); if (rush) rush.catches++;
+    dropExtra(o, px, py, 1); if (rushOn()) { rush.catches++; rushBank(v); rush.heat = Math.max(0, rush.heat - D.RUSH.heatCatch); }
     if (o.tutDrop) { S.onb = 3; onbT = 0; FX.flash('#ffd23a'); UI.toast(T('onb.dropOk'), 'gold'); }
     if (++S.perfectT >= D.DROP.masterCatches) {      // 30 gouttes attrapées → Maître de la Lave
       S.perfectT = 0; S.masterUntil = now() + D.DROP.masterDur * 1000;
@@ -606,7 +612,7 @@ const G = (() => {
   function dropTick(dt) {
     if (R.dead || boss) return;
     S.danger = 0;
-    if (S.onb >= ONB_DONE) { dropT -= dt; if (dropT <= 0) { dropT = rushOn() ? D.RUSH.dropEvery : D.DROP.every(difficulty()) * rnd(0.75, 1.25); spawnDrop(); if (Math.random() < D.DROP.burst) { const n = 1 + (Math.random() < 0.4 ? 2 : 1); for (let i = 0; i < n; i++) setTimeout(() => { if (!R.dead && !boss) spawnDrop(); }, 180 * (i + 1)); } } }
+    if (S.onb >= ONB_DONE) { dropT -= dt; if (dropT <= 0) { dropT = rushOn() ? D.RUSH.dropEvery : evOn('eruption') ? D.PRESS.dropEvery : D.DROP.every(difficulty()) * rnd(0.75, 1.25); spawnDrop(); if (Math.random() < D.DROP.burst) { const n = 1 + (Math.random() < 0.4 ? 2 : 1); for (let i = 0; i < n; i++) setTimeout(() => { if (!R.dead && !boss) spawnDrop(); }, 180 * (i + 1)); } } }
     for (const o of objs) {
       if (o.type !== 'drop' || o.dead) continue;
       o.vy += o.g * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.rot += dt * 3;
@@ -619,45 +625,148 @@ const G = (() => {
     }
   }
 
-  /* ---------- Ruée magmatique : toutes les 2 à 3 min, 25 s de folie, jamais de perte ---------- */
+  /* ---------- Ruée à risque : la cagnotte grimpe par paliers, la chaleur aussi. ENCAISSER ou CONTINUER ? ---------- */
+  // explosion à 100 % de chaleur : la cagnotte de la Ruée est perdue, rien d'autre (aucune ressource existante n'est détruite)
+  const rushTier = r => { const T0 = D.RUSH.tiers; let i = 0; for (let k = 0; k < T0.length; k++) if (r.el >= T0[k][0]) i = k; return i; };
+  const rushMultAt = i => (i === 0 && K.rushStart() > 3 ? K.rushStart() : D.RUSH.tiers[i][1]);
+  function rushBank(v) { if (rushOn()) rush.bank += v * (rush.mult - 1); }
   function rushTick(dt) {
     if (S.onb < ONB_DONE || boss) return;
-    if (!rush) { rushT -= dt; if (rushT <= 0) { rush = { phase: 'offer', t: D.RUSH.offer }; UI.rush(); Snd.play('warn', 0.7, 1.2); buzz(40); } return; }
-    rush.t -= dt;
-    if (rush.phase === 'offer') { if (rush.t <= 0) { rush = null; rushT = rnd(D.RUSH.min, D.RUSH.max); UI.rush(); } return; }
-    rush.heat = Math.max(0, rush.heat - D.RUSH.heatDecay * dt);
-    rush.mult = Math.min(D.RUSH.maxMult, K.rushStart() + (D.RUSH.maxMult - K.rushStart()) * rush.heat / 100);
-    rush.gain += mps() * dt;
-    if (rush.t <= 0) rushEnd(false);
+    if (!rush) { if (elite || ko) return; rushT -= dt; if (rushT <= 0) { rush = { phase: 'offer', t: D.RUSH.offer }; UI.rush(); Snd.play('warn', 0.7, 1.2); buzz(40); } return; }
+    if (rush.phase === 'offer') { rush.t -= dt; if (rush.t <= 0) { rush = null; rushT = rnd(D.RUSH.min, D.RUSH.max); UI.rush(); } return; }
+    rush.el += dt;
+    const ti = rushTier(rush); if (ti !== rush.ti) { rush.ti = ti; rush.mult = rushMultAt(ti); FX.rushTier(ti); Snd.play('record', 0.6, 1 + ti * 0.12); buzz([30, 20, 30]); }
+    // chaleur : monte de plus en plus vite ; frapper chauffe, attraper des gouttes refroidit ; poussées aléatoires
+    rush.heat += (D.RUSH.heatBase + D.RUSH.heatAcc * rush.el) * (1 - K.synV('bird', 1) / 30) * dt;
+    rush.surgeT -= dt; if (rush.surgeT <= 0) { rush.surgeT = rnd(5, 9); const a = rnd(4, 9); rush.heat += a; FX.shake(6); FX.float(T('rushSurge'), FX.coreX(), FX.coreY() - 90, '#ff5a3a', 22); Snd.play('warn', 0.5, 0.8); }
+    rush.bank += mpsStable() * tempMult() * (rush.mult - 1) * dt;
+    if (rush.heat >= 100) { rushEnd(true); return; }
+    if (rush.el >= D.RUSH.maxDur) rushEnd(false);
   }
   function rushStart() {
     if (!rush || rush.phase !== 'offer') return;
-    const dur = D.RUSH.dur + K.rushExtra();
-    rush = { phase: 'on', t: dur, dur, heat: 0, mult: K.rushStart(), gain: 0, catches: 0, taps: 0, ext: false, m0: S.magma };
+    rush = { phase: 'on', el: 0, ti: 0, heat: 0, mult: rushMultAt(0), bank: 0, catches: 0, taps: 0, cooled: false, surgeT: rnd(6, 10) };
     S.cnt.rushes = (S.cnt.rushes || 0) + 1; Q.add('event', 1); dropT = 0;
     FX.eventStart('eruption'); Snd.play('hit', 0.9, 0.7); Snd.play('record', 0.6, 1.2); buzz([60, 40, 80]); UI.rush();
   }
-  function rushHeat(a) {
-    rush.heat += a; rush.taps++;
-    if (rush.heat >= 100) rushEnd(true);
-  }
-  function rushEnd(boom) {
+  /** ENCAISSER : la cagnotte est versée tout de suite */
+  function rushCash() { if (rushOn()) rushEnd(false, true); }
+  function rushEnd(boom, cashed) {
     if (!rushOn()) return;
-    let bonus = 0;
-    if (boom) { bonus = mpsStable() * D.RUSH.boomSec; earn(bonus); FX.majorEruption(); Snd.play('hit', 1, 0.5); buzz([120, 60, 160]); }
-    const total = S.magma - rush.m0 + 0, score = Math.round(total / Math.max(1, mpsStable()));
+    const bank = rush.bank, mult = rush.mult, el = rush.el;
+    if (boom) { FX.majorEruption(); Snd.play('hit', 1, 0.5); buzz([120, 60, 160]); pressAdd(D.PRESS.boom); }
+    else { earn(bank); UI.rewardFx({ magma: bank }); Snd.play('coin', 0.9, 0.8); Snd.play('record', 0.7, 1.3); FX.flash('#ffd23a'); buzz([40, 30, 80]); }
+    const score = boom ? 0 : Math.round(bank / Math.max(1, mpsStable()));
     const rec = score > (S.rec.rush || 0); if (rec) S.rec.rush = score;
-    if (score > (S.rec.rushW && S.rec.rushWk === weekKey() ? S.rec.rushW : 0)) { S.rec.rushW = score; S.rec.rushWk = weekKey(); }
-    UI.rushEnd({ total, catches: rush.catches, boom, score, rec, bonus });
+    if (score > (S.rec.rushWk === weekKey() ? S.rec.rushW || 0 : 0)) { S.rec.rushW = score; S.rec.rushWk = weekKey(); }
+    S.rec.rushMult = Math.max(S.rec.rushMult || 0, boom ? 0 : mult);
+    UI.rushEnd({ bank, boom, cashed, mult, el, score, rec });
     rush = null; rushT = rnd(D.RUSH.min, D.RUSH.max) * (S.titans >= 3 ? 0.7 : 1); UI.rush(); save(); LB.submit('weekly_rush', S.rec.rushW || 0);
     setTimeout(() => inter('rush_end'), 1800);                 // fin de Ruée : pause naturelle
   }
-  function rushAd() { if (!rushOn() || rush.ext) return; ad('event_x2', () => { if (rushOn()) { rush.ext = true; rush.t += 15; rush.dur += 15; UI.toast(T('rushExt'), 'good'); } }); }
+  /** Pub facultative, une fois par Ruée : refroidit la chaleur */
+  function rushAd() { if (!rushOn() || rush.cooled) return; ad('event_x2', () => { if (rushOn()) { rush.cooled = true; rush.heat = Math.max(0, rush.heat - D.RUSH.adCool); UI.toast(T('rushCooled'), 'good'); } }); }
+
+  /* ---------- Pression volcanique : monte pendant Ruées, combats et évènements → ÉRUPTION (une opportunité) ---------- */
+  let eru = null, bombT = 0;
+  function pressAdd(a) { if (!evOn('eruption')) S.press = clamp((S.press || 0) + a, 0, 100); }
+  function pressTick(dt) {
+    if (S.onb < ONB_DONE) return;
+    if (evOn('eruption')) {
+      S.press = Math.max(0, 100 * ev.t / ev.dur);
+      bombT -= dt; if (bombT <= 0 && !boss) { bombT = rnd(D.PRESS.bombMin, D.PRESS.bombMax); objs.push({ type: 'bomb', x: rnd(0.12, 0.88), y: -0.05, vy: 0, g: D.PRESS.bombG, t: 0, life: 60, hp: 1 }); Snd.play('warn', 0.35, 1.4); }
+      return;
+    }
+    const r = rushOn() ? D.PRESS.rush : boss ? D.PRESS.fight : ev ? D.PRESS.ev : -D.PRESS.decay;
+    if (S.press >= 100) S.pressFull = 1;
+    pressAdd(r * dt);
+    if (S.press >= 100) S.pressFull = 1;                       // pleine : l'éruption part dès que le combat ou la Ruée est fini
+    if (S.pressFull) { S.press = 100; if (!boss && !rushOn() && !elite && !ko) { S.pressFull = 0; eruptionStart(); } }
+  }
+  function eruptionStart() {
+    if (ev) { ev = null; UI.eventBanner(null); }
+    eru = { bombs: 0, defused: 0 }; bombT = 2; startEvent('eruption'); FX.majorEruption(); FX.shake(18);
+    UI.toast(T('eruptStart'), 'gold'); S.cnt.erupts = (S.cnt.erupts || 0) + 1;
+  }
+  function eruptionEnd(ko) {
+    for (const o of objs) if (o.type === 'bomb') o.dead = true;
+    if (!eru) return; const e = eru; eru = null; S.press = 0;
+    if (ko) { UI.toast(T('eruptLost'), 'bad'); return; }
+    const z = S.zonesOpen, got = give({ crystals: 15 + 5 * z + e.defused * 2, embers: 40 + 15 * z, obsidian: 4 + 2 * z, msec: 60 });
+    if (Math.random() < 0.5) setTimeout(() => K.hatch(1), 600);
+    UI.eruptEnd(got, e.defused);
+  }
+  function bombHit(o, px, py) { o.dead = true; if (eru) eru.defused++; FX.burst(px, py, 26, '#ffd23a', 300); Snd.play('smash', 0.5, 1.3); S.crystals++; FX.float('+1', px, py - 30, D.RES_COL.crystals, 16, 'crystals'); }
+  function bombLand(o) { o.dead = true; const q = FX.objXY(o); FX.bossImpact([Math.floor(o.x * 3)], 'collapse'); FX.dropSplash(q.x, q.y); hurt('eruption'); }
+
+  /* ---------- Cœurs et KO : la mort fait peur, mais ne coûte que le butin de l'évènement en cours ---------- */
+  const maxHearts = () => D.HEARTS + K.bossHearts();
+  let hearts = D.HEARTS, regenT = 0, ko = null;
+  function hurt(why) {
+    if (ko) return;
+    if (boss) { bossHurt(); return; }
+    hearts--; FX.hurt(0.3); Snd.play('hit', 0.7, 1.2); buzz([60, 30, 60]); regenT = D.HEART_REGEN;
+    if (hearts <= 0) koStart(why);
+  }
+  function koStart(why) {
+    ko = { why, t: D.KO_TIME }; hearts = 0;
+    if (why === 'eruption' && evOn('eruption')) { ev.t = 0; eruptionEnd(true); }
+    FX.death(); Snd.play('penalty', 0.8); buzz([200, 80, 200]); UI.ko(why);
+  }
+  function koTick(dt) {
+    if (ko) { ko.t -= dt; if (ko.t <= 0) { ko = null; hearts = maxHearts(); UI.ko(null); FX.flash('#5cff9d'); } return; }
+    if (!boss && hearts < maxHearts()) { regenT -= dt; if (regenT <= 0) { regenT = D.HEART_REGEN; hearts++; } }
+    hearts = Math.min(hearts, maxHearts());
+  }
+
+  /* ---------- Créatures sauvages dangereuses (élites) : IGNORER ou COMBATTRE ---------- */
+  let elite = null, eliteT = D.ELITE.first;
+  function eliteTick(dt) {
+    if (S.onb < ONB_DONE || boss) return;
+    if (elite) { elite.t -= dt * (rush ? 0 : 1); if (elite.t <= 0) { elite = null; UI.elite(); UI.toast(T('eliteGone'), ''); } return; }
+    if (rush || ko || S.cnt.play < D.ELITE.minPlay) return;
+    eliteT -= dt * (evOn('eruption') ? 3 : 1);
+    if (eliteT <= 0) {
+      eliteT = rnd(D.ELITE.min, D.ELITE.max);
+      const fams = Object.keys(D.ELITES), fam = fams[Math.random() * fams.length | 0];
+      elite = { fam, t: D.ELITE.offer }; UI.elite(); Snd.play('warn', 0.9, 0.6); buzz([80, 40, 80]); FX.shake(10);
+    }
+  }
+  function eliteFight() {
+    if (!elite || boss || rush) return;
+    const E = D.ELITES[elite.fam], z = S.zonesOpen - 1, hp = Math.max(2500, mpsStable() * D.ELITE.hpSec * (1 + 0.15 * z) + clickVal() * 60);
+    const def = { id: 'e_' + elite.fam, elite: true, fam: elite.fam, hp, shape: E.shape, col: E.col, zone: z, pat: E.pat, speed: 0.9, time: D.ELITE.time, reward: {} };
+    elite = null; UI.elite(); bossStart(null, true, def);
+  }
+  function eliteIgnore() { if (!elite) return; elite = null; UI.elite(); }
+  function eliteWin(b, secs) {
+    const z = Math.max(0, b.zone), got = give({ crystals: 30 + 10 * z, embers: 80 + 25 * z, obsidian: 8 + 4 * z, msec: 120 });
+    S.cnt.elites = (S.cnt.elites || 0) + 1; R.gainXp(80 * (z + 1));
+    // capture de l'épique de sa famille (ou œuf épique/rare)
+    const fam = D.CREATURES.filter(c => c.fam === b.fam && c.rar === 2 && c.src === 'w');
+    if (fam.length && Math.random() < D.ELITE.catch) setTimeout(() => K.add(fam[Math.random() * fam.length | 0].id), 900);
+    else setTimeout(() => K.hatch(Math.random() < 0.35 ? 2 : 1), 900);
+    FX.bossOut(true); Snd.play('record', 0.9); buzz([60, 40, 120]); UI.eliteEnd(true, b, got, secs);
+  }
+
+  /* ---------- Boss enragés : plus rapides, récompenses x3, reliques uniques, classement ---------- */
+  function bossEnraged(id) {
+    const b = D.BOSSES.find(x => x.id === id); if (!b || boss || rush || !S.bossWin[id]) return;
+    bossStart(null, true, Object.assign({}, b, { enr: true, hp: b.hp * D.ENR.hp, speed: D.ENR.speed, base: b }));
+  }
+  function enrWin(b, secs) {
+    const first = !S.enr[b.id], r = {}; for (const k in b.reward) r[k] = b.reward[k] * D.ENR.mult; r.msec = 90;
+    const got = give(r);
+    if (first || secs < S.enr[b.id]) S.enr[b.id] = Math.round(secs * 10) / 10;
+    LB.submit('enraged', Object.keys(S.enr).length);
+    FX.bossOut(true); Snd.play('record', 0.9); buzz([60, 40, 120]);
+    UI.bossEnd(true, b, got, false, false, secs, false, { enr: true, relic: first });
+  }
 
   /* ---------- Boucle ---------- */
   let secT = 0;
   function tick(dt) {
-    S.cnt.play += dt; Q.add('play', dt); R.tick(dt); onbTick(dt); rushTick(dt);
+    S.cnt.play += dt; Q.add('play', dt); R.tick(dt); onbTick(dt); rushTick(dt); pressTick(dt); koTick(dt); eliteTick(dt);
     if (halted > 0) { halted -= dt; if (halted <= 0) UI.closeCatas(); }
     const m = mps(); if (m > 0) earn(m * dt);
     // combo : retombe si on arrête de taper
@@ -667,14 +776,15 @@ const G = (() => {
     // touche automatique (rang Braise)
     if (rank() >= 1 && !boss) { autoAcc += dt * 2; while (autoAcc >= 1) { autoAcc--; tap(FX.coreX(), FX.coreY(), true); } }
     // évènements
-    if (ev) { ev.t -= dt; if (ev.t <= 0) { if (ev.type === 'meteor' || ev.type === 'dragon') { if (objs.some(o => (o.type === ev.type) && !o.dead)) UI.toast(T('evMissed'), 'bad'); } ev = null; UI.eventBanner(null); } }
-    if (!ev && !boss && S.onb >= ONB_DONE) { S.evNext -= dt * (1 + 0.06 * tal('disc') + creaB('dragon') * 0.08); if (S.evNext <= 0) { S.evNext = rnd(D.EV_MIN, D.EV_MAX); startEvent(); } }
+    if (ev) { ev.t -= dt; if (ev.t <= 0) { if (ev.type === 'eruption') eruptionEnd(false); if (ev.type === 'meteor' || ev.type === 'dragon') { if (objs.some(o => (o.type === ev.type) && !o.dead)) UI.toast(T('evMissed'), 'bad'); } ev = null; UI.eventBanner(null); } }
+    if (!ev && !boss && !elite && S.onb >= ONB_DONE) { S.evNext -= dt * (1 + 0.06 * tal('disc') + creaB('dragon') * 0.08); if (S.evNext <= 0) { S.evNext = rnd(D.EV_MIN, D.EV_MAX); startEvent(); } }
     zevT -= dt * (1 + 0.06 * tal('disc')); if (zevT <= 0 && !boss && S.onb >= ONB_DONE) { zevT = rnd(60, 110); objs.push({ type: 'zone', x: rnd(0.15, 0.85), y: rnd(0.5, 0.78), t: 0, life: 10, hp: 1 }); Snd.play('quiz_open', 0.5); }
     bubbleT -= dt; if (bubbleT <= 0 && !boss && S.onb >= ONB_DONE) { bubbleT = rnd(D.BUBBLE_MIN, D.BUBBLE_MAX); objs.push({ type: 'bubble', x: rnd(0.12, 0.88), y: 1.05, t: 0, life: 8, hp: 1, ph: Math.random() * 6 }); }
     for (const o of objs) {
       o.t += dt;
       if (o.type === 'meteor') { o.y = Math.min(o.ty, o.y + dt * 1.4); }
       else if (o.type === 'dragon') { o.x += dt * 0.12; o.y += Math.sin(o.t * 2) * dt * 0.05; }
+      else if (o.type === 'bomb') { o.vy += o.g * dt; o.y += o.vy * dt; if (o.y >= D.DROP.ground) bombLand(o); }
       else if (o.type === 'bubble') { o.y -= dt * 0.11; o.x += Math.sin(o.t * 2 + o.ph) * dt * 0.03; }
       if (o.type === 'egg') o.y = 0.74 + Math.sin(o.t * 3) * 0.004;
       if (o.type !== 'drop' && (o.t > o.life || o.x > 1.2 || o.y < -0.2)) o.dead = true;
@@ -690,14 +800,14 @@ const G = (() => {
   /** Toucher dans la scène : objets d'abord, puis boss, puis cœur de magma */
   function pointer(px, py) {
     if (R.dead) return;
-    for (const o of objs) { if (o.dead) continue; const q = FX.objXY(o), r = o.type === 'dragon' ? 70 : o.type === 'bubble' ? 42 : o.type === 'drop' ? (o.tutDrop ? 70 : 46) : o.type === 'egg' ? 70 : 55; if (Math.hypot(q.x - px, q.y - py) < r) { hitObj(o, px, py); return; } }
+    for (const o of objs) { if (o.dead) continue; const q = FX.objXY(o), r = o.type === 'dragon' ? 70 : o.type === 'bubble' ? 42 : o.type === 'drop' ? (o.tutDrop ? 70 : 46) : o.type === 'egg' || o.type === 'bomb' ? 70 : 55; if (Math.hypot(q.x - px, q.y - py) < r) { hitObj(o, px, py); return; } }
     if (!boss && R.hit(px, py)) return;
     if (boss && py > FX.H() * D.BOSS.laneBand) { bossLane(Math.floor(px / FX.W() * 3)); return; }
     tap(px, py, false);
   }
 
   return {
-    ONB_DONE, bestBuy, get rush() { return rush; }, rushStart, rushAd, get rock() { if (!rock) newRock(); return rock; }, rockForce, rockGain, dropsLeft, dangerMalus, toolOff, autoCatch, guardCost, buyGuard, guardL, majorEruption,
+    ONB_DONE, bestBuy, get rush() { return rush; }, rushStart, rushAd, rushCash, get hearts() { return hearts; }, maxHearts, get ko() { return ko; }, get elite() { return elite; }, eliteFight, eliteIgnore, bossEnraged, pressAdd, erupting: () => evOn('eruption'), get rock() { if (!rock) newRock(); return rock; }, rockForce, rockGain, dropsLeft, dangerMalus, toolOff, autoCatch, guardCost, buyGuard, guardL, majorEruption,
     lvl, tal, creaB, artV, achN, trophies, rank, worldEv, msCount, prodMult, tempMult, toolMps, baseMps, mps, mpsStable, clickVal, critChance, critDmg, dropMult,
     get combo() { return combo; }, comboMult, get halted() { return halted; }, fusion, get ev() { return ev; }, objs, get boss() { return boss; },
     earn, give, tap, pointer, vent, catasAd, startEvent, evDouble, lootDouble,
