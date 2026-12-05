@@ -13,7 +13,7 @@ const UI = (() => {
   /* ---------- Toasts ---------- */
   function toast(msg, kind = '') {
     const box = $('toasts'); const el = document.createElement('div'); el.className = 'toast ' + kind; el.innerHTML = msg;
-    box.appendChild(el); while (box.children.length > 4) box.firstChild.remove();
+    box.appendChild(el); const mx = matchMedia('(orientation:portrait)').matches ? 2 : 4; while (box.children.length > mx) box.firstChild.remove();
     setTimeout(() => el.remove(), 3100);
   }
   const rewardTxt = got => Object.entries(got || {}).filter(([k, v]) => v && (D.RES.includes(k) || k === 'xp')).map(([k, v]) => `<span style="display:inline-flex;align-items:center;gap:3px;margin:0 4px">${k === 'xp' ? '<b style="color:var(--green)">XP</b>' : ic(k)} +${fmt(v)}</span>`).join('');
@@ -53,9 +53,11 @@ const UI = (() => {
   /* ---------- Construction ---------- */
   function build() {
     $('resList').innerHTML = RES_SHOW.map(r => `<div class="res" id="r_${r}" title="${T('res.' + r)}">${ic(r)}<div><b id="v_${r}">0</b><small>${T('res.' + r)}</small></div></div>`).join('');
-    const tabs = [['tools', 'pick'], ['crea', 'egg'], ['dex', 'skull'], ['map', 'map'], ['soul', 'phoenix'], ['quests', 'scroll'], ['ach', 'trophy']];
+    const tabs = [['tools', 'pick'], ['crea', 'egg'], ['dex', 'skull'], ['map', 'map'], ['soul', 'phoenix'], ['quests', 'scroll'], ['ach', 'trophy'], ['more', 'star']];
     $('tabs').innerHTML = tabs.map(([k, i]) => `<button class="tab${k === tab ? ' on' : ''}" data-tab="${k}">${ic(i)}<span>${T('tabsS.' + k)}</span><span class="dot hidden" id="dot_${k}"></span></button>`).join('');
-    $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); });
+    $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return; if (b.dataset.tab === 'more') moreSheet(); else setTab(b.dataset.tab); });
+    $('sGoal').addEventListener('click', () => { const q = D.MAIN[S.mainQ]; if (q && G.Q.prog(q, S.mainP) >= q.n) G.Q.claimMain(); else setTab('quests'); });
+    $('sDanger').addEventListener('click', () => toast(`${T('stab')} : ${Math.floor(S.danger)} % · ${F(T('dropsLeft'), { n: G.dropsLeft() })}${G.dangerMalus() ? ' · -' + Math.round(G.dangerMalus() * 100) + ' % production' : ''}`, S.danger >= 50 ? 'bad' : ''));
     $('panel').addEventListener('click', onPanel);
     $('panel').addEventListener('pointerdown', () => { holding = true; });
     window.addEventListener('pointerup', () => setTimeout(() => { holding = false; }, 0)); window.addEventListener('pointercancel', () => { holding = false; });
@@ -71,7 +73,8 @@ const UI = (() => {
     $('dAd').addEventListener('click', () => R.respawn(true));
   }
   function setTab(k) {
-    tab = k; document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === k));
+    tab = k; const sec = ['dex', 'soul', 'ach'].includes(k);
+    document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === k || (sec && b.dataset.tab === 'more')));
     document.querySelectorAll('.pane').forEach(p => p.classList.toggle('hidden', p.id !== 'p-' + k));
     $('panel').scrollTop = 0; last[k] = ''; renderPane(); Snd.play('pop', 0.3, 1.3);
   }
@@ -82,6 +85,7 @@ const UI = (() => {
     const a = b.dataset.act, id = b.dataset.id;
     switch (a) {
       case 'buyx': buyN = +id; break;
+      case 'buycycle': buyN = buyN === 1 ? 10 : buyN === 10 ? 0 : 1; break;
       case 'tool': if (G.buyTool(id, buyN)) { const c = b.closest('.card'); if (c) { c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); } } break;
       case 'speed': G.speedAd(); break;
       case 'guard': G.buyGuard(id); break;
@@ -113,7 +117,7 @@ const UI = (() => {
   }
   function paneTools() {
     const sp = S.speedUntil > now();
-    let h = `<h3>${ic('pick')}${T('tabs.tools')}<span class="sub">${ic('skull', 'ic')} ${fmt(G.clickVal())} ${T('perHit')}</span></h3>`;
+    let h = `<h3 class="tl">${ic('pick')}${T('tabs.tools')}<span class="sub">${ic('skull', 'ic')} ${fmt(G.clickVal())} ${T('perHit')}</span><button class="buyCycle" data-act="buycycle">${T('buyX')} <b>${buyN === 0 ? 'MAX' : 'x' + buyN}</b></button></h3>`;
     h += `<button class="adb" style="width:100%" data-act="speed" ${G.adBusy || S.speedUntil - now() > 25 * 60e3 ? 'disabled' : ''}>${ic('video')}${sp ? F(T('speedOn'), { t: fmtTime((S.speedUntil - now()) / 1000) }) + ' · +5 MIN' : T('speedAd')}</button>`;
     h += `<div class="buyx" style="margin-top:8px">${[[1, 'x1'], [10, 'x10'], [100, 'x100'], [0, 'MAX']].map(([n, l]) => `<button data-act="buyx" data-id="${n}" class="${buyN === n ? 'on' : ''}">${l}</button>`).join('')}</div>`;
     D.TOOLS.forEach((t, i) => {
@@ -127,7 +131,7 @@ const UI = (() => {
         <div><b class="nm">${toolName(t.id)}</b><span class="lv">${F(T('lv'), { n: l })}</span>
         <div class="ds">${l ? `<i>${fmt(mpsT)}${T('perSec')}</i> · ` : ''}${eff}</div>
         <div class="ms">${nx ? F(T('nextMs'), { n: nx }) : T('allMs')}${nx ? `<div class="bar"><i style="width:${((l - prevM) / (nx - prevM) * 100).toFixed(0)}%"></i></div>` : ''}</div></div>
-        <div class="cost"><button class="btn" data-act="tool" data-id="${t.id}" ${can ? '' : 'disabled'}>${buyN === 1 ? T('buy') : 'x' + n}</button><div class="price">${ic('magma', 'ic')}${fmt(c)}</div>${can ? '' : `<div class="bar need"><i style="width:${Math.min(100, S.magma / c * 100).toFixed(0)}%"></i></div><div class="eta">${G.mps() > 0 ? F(T('eta'), { t: fmtTime((c - S.magma) / G.mps()) }) : ''}</div>`}</div></div>`;
+        <div class="cost"><button class="btn buyBtn" data-act="tool" data-id="${t.id}" ${can ? '' : 'disabled'}><span class="bl">${buyN === 1 ? T('buy') : 'x' + n}</span><span class="bp">${ic('magma', 'ic')}${fmt(c)}</span></button><div class="price">${ic('magma', 'ic')}${fmt(c)}</div>${can ? '' : `<div class="bar need"><i style="width:${Math.min(100, S.magma / c * 100).toFixed(0)}%"></i></div><div class="eta">${G.mps() > 0 ? F(T('eta'), { t: fmtTime((c - S.magma) / G.mps()) }) : ''}</div>`}</div></div>`;
     });
     return h;
   }
@@ -323,7 +327,21 @@ const UI = (() => {
     $('dot_quests').classList.toggle('hidden', !qReady);
     $('dot_crea').classList.toggle('hidden', !(S.crystals >= D.EGG_COST || S.eggAdAt <= now()));
     $('dot_map').classList.toggle('hidden', !(S.zonesOpen < 8 && S.magma >= D.ZONES[S.zonesOpen].cost));
+    $('dot_more').classList.toggle('hidden', !(G.soulsGain() >= 1 || D.TALENTS.some(t => G.tal(t.id) < t.max && S.souls >= D.talentCost(G.tal(t.id)))));
     $('dot_soul').classList.toggle('hidden', !(G.soulsGain() >= 1 || D.TALENTS.some(t => G.tal(t.id) < t.max && S.souls >= D.talentCost(G.tal(t.id)))));
+    // bandeau d'infos (mobile) : objectif, bonus actifs, stabilité
+    if (q) {
+      const p = Math.min(q.n, G.Q.prog(q, S.mainP)), ok = p >= q.n, sg = $('sGoal');
+      sg.querySelector('.sgt').textContent = (S.mainQ + 1) + '/' + D.MAIN.length; sg.querySelector('.sgx').textContent = ok ? T('claim') + ' !' : qText(q);
+      sg.querySelector('.sgb i').style.width = (p / q.n * 100) + '%'; sg.classList.toggle('done', ok);
+    } else { $('sGoal').querySelector('.sgx').textContent = T('tabs.quests'); }
+    const chs = [];
+    if (S.speedUntil > now()) chs.push(`<span class="sc c">x2 ${fmtTime((S.speedUntil - now()) / 1000)}</span>`);
+    if (G.ev && (G.ev.type === 'eruption' || G.ev.type === 'ash')) chs.push(`<span class="sc r">${G.ev.type === 'eruption' ? 'x5' : 'CRIT x3'} ${Math.ceil(G.ev.t)}s</span>`);
+    if (S.masterUntil > now()) chs.push(`<span class="sc g">+50% ${fmtTime((S.masterUntil - now()) / 1000)}</span>`);
+    if (S.fireUntil > now()) chs.push(`<span class="sc r">-30% ${fmtTime((S.fireUntil - now()) / 1000)}</span>`);
+    const chh = chs.join(''); if ($('sChips').innerHTML !== chh) $('sChips').innerHTML = chh;
+    const sd = $('sDanger'); sd.querySelector('b').textContent = Math.floor(S.danger) + '%'; sd.querySelector('.sdb i').style.width = S.danger + '%'; sd.classList.toggle('hot', S.danger >= 50);
     // stabilité du volcan
     const dg = $('danger'), mal = G.dangerMalus();
     dg.querySelector('b').textContent = T('stab'); dg.querySelector('span').textContent = Math.floor(S.danger) + ' %' + (mal ? ' · -' + Math.round(mal * 100) + ' %' : '') + ' · ' + F(T('dropsLeft'), { n: G.dropsLeft() });
@@ -400,6 +418,16 @@ const UI = (() => {
   function achToast(list) { const [nm] = achName(list[0]); toast(`${ic('trophy')}<span>${F(T('achNew'), { n: nm })}${list.length > 1 ? ` <small style="color:var(--gold)">+${list.length - 1}</small>` : ''}</span>`, 'achT'); }
 
   /* ---------- Réglages ---------- */
+  function moreSheet() {
+    const it = [['soul', 'phoenix'], ['dex', 'skull'], ['ach', 'trophy']];
+    modal({
+      title: T('tabsS.more'),
+      html: `<div class="more">${it.map(([k, i]) => `<button class="mItem" data-go="${k}">${ic(i)}<b>${T('tabs.' + k)}</b>${$('dot_' + k) && !$('dot_' + k).classList.contains('hidden') ? '<span class="dot"></span>' : ''}</button>`).join('')}
+        <button class="mItem" data-go="set">${ic('gear')}<b>${T('settings')}</b></button></div>`,
+      buttons: [{ t: T('close'), cls: 'ghost' }],
+      onShow: w => w.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.go; closeModal(); if (k === 'set') settings(); else setTab(k); })),
+    });
+  }
   function settings() {
     modal({
       title: T('settings'),
