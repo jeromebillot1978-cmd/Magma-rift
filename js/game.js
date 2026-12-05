@@ -795,7 +795,7 @@ const G = (() => {
     // boss
     if (boss) bossTick(dt);
     secT += dt; if (secT >= 1) { secT = 0; checkAch(); Q.ensure(); }
-    saveT += dt; if (saveT > 5) { saveT = 0; save(); }
+    saveT += dt; if (saveT > 30) { saveT = 0; save(); }          // sauvegarde périodique espacée (+ à chaque étape importante, pause et fermeture)
   }
 
   /** Toucher dans la scène : objets d'abord, puis boss, puis cœur de magma */

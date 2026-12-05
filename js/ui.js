@@ -38,6 +38,7 @@ const UI = (() => {
   /* ---------- Noms ---------- */
   const toolName = id => { const tr = D.toolTier(G.lvl(id)); return tr ? T('toolEvo.' + id)[tr - 1] : T('tools.' + id)[0]; };
   const creaName = (id, st) => K.name(id, st);
+  const HEART = '<svg class="hic" viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" fill="currentColor"/></svg>';
   const bossName = id => (id && id[0] === 'd' ? F(T('depthBoss'), { n: id.slice(1) }) : T('bosses.' + id));
   function qText(q) {
     const n = q.t === 'earn' ? fmt(q.n) : q.n;
@@ -144,8 +145,8 @@ const UI = (() => {
     let h = `<h3 class="tl">${ic('pick')}${T('tabs.tools')}<span class="sub">${F(T('rockInfo'), { n: G.rockForce(), m: fmt(G.rockGain()) })}</span></h3>`;
     h += nextBuy();
     h += `<button class="allT" data-act="allt">${showAll ? T('hideAll') : T('showAll')} ${showAll ? '▴' : '▾'}</button>`;
-    if (!showAll) return h + `<button class="adb" style="width:100%;margin-top:8px" data-act="speed" ${G.adBusy || S.speedUntil - now() > 25 * 60e3 ? 'disabled' : ''}>${ic('video')}${sp ? F(T('speedOn'), { t: fmtTime((S.speedUntil - now()) / 1000) }) + ' · +5 MIN' : T('speedAd')}</button>`;
-    h += `<button class="adb" style="width:100%" data-act="speed" ${G.adBusy || S.speedUntil - now() > 25 * 60e3 ? 'disabled' : ''}>${ic('video')}${sp ? F(T('speedOn'), { t: fmtTime((S.speedUntil - now()) / 1000) }) + ' · +5 MIN' : T('speedAd')}</button>`;
+    if (!showAll) return h + (!PG.rewardedOk() ? '' : `<button class="adb" style="width:100%;margin-top:8px" data-act="speed" ${G.adBusy || S.speedUntil - now() > 25 * 60e3 ? 'disabled' : ''}>${ic('video')}${sp ? F(T('speedOn'), { t: fmtTime((S.speedUntil - now()) / 1000) }) + ' · +5 MIN' : T('speedAd')}</button>`);
+    if (PG.rewardedOk()) h += `<button class="adb" style="width:100%" data-act="speed" ${G.adBusy || S.speedUntil - now() > 25 * 60e3 ? 'disabled' : ''}>${ic('video')}${sp ? F(T('speedOn'), { t: fmtTime((S.speedUntil - now()) / 1000) }) + ' · +5 MIN' : T('speedAd')}</button>`;
     h += `<div class="buyx" style="margin-top:8px">${[[1, 'x1'], [10, 'x10'], [100, 'x100'], [0, 'MAX']].map(([n, l]) => `<button data-act="buyx" data-id="${n}" class="${buyN === n ? 'on' : ''}">${l}</button>`).join('')}</div>`;
     D.TOOLS.forEach((t, i) => {
       const l = G.lvl(t.id), prev = i === 0 || G.lvl(D.TOOLS[i - 1].id) > 0 || S.magma >= t.base * 0.5;
@@ -198,7 +199,7 @@ const UI = (() => {
     h += `<div class="incub"><b>${T('incubT')}</b>` + [0, 1].map(i => { const o = S.incub[i]; if (!o) return `<div class="slot empty"><small>${T('incubEmpty')}</small></div>`;
       const left = o.at - Date.now(), E = D.EGGS[o.type];
       return `<div class="slot" style="--rc:${E.col}"><svg style="width:30px;height:36px;color:${E.col}" class="${left > 0 ? 'wob' : ''}"><use href="#i-egg"/></svg><small>${T('eggN')[o.type]}</small>${left > 0 ? `<small>${fmtTime(left / 1000)}</small>` : `<button class="btn gold" data-act="incub" data-id="${i}">${T('incubOpen')}</button>`}</div>`; }).join('') + `</div>`;
-    h += `<button class="adb" style="width:100%;margin-top:6px" data-act="eggad" ${cdEgg > 0 || G.adBusy ? 'disabled' : ''}>${ic('video')}${cdEgg > 0 ? F(T('eggCd'), { t: fmtTime(cdEgg / 1000) }) : T('eggAd')}</button>`;
+    if (PG.rewardedOk()) h += `<button class="adb" style="width:100%;margin-top:6px" data-act="eggad" ${cdEgg > 0 || G.adBusy ? 'disabled' : ''}>${ic('video')}${cdEgg > 0 ? F(T('eggCd'), { t: fmtTime(cdEgg / 1000) }) : T('eggAd')}</button>`;
     const own = D.CREATURES.filter(c => K.has(c.id) && (cFilter === 'all' || c.role === cFilter)).sort((a, b) => (K.inTeam(b.id) - K.inTeam(a.id)) || b.rar - a.rar || K.lv(b.id) - K.lv(a.id));
     h += `<h3>${ic('star')}${T('myCrea')}<span class="sub">${K.counts().own}/${D.CREATURES.length}</span></h3><div class="buyx">` + ['all', ...D.ROLES].map(r => `<button data-act="cfilter" data-id="${r}" class="${cFilter === r ? 'on' : ''}">${r === 'all' ? T('all') : T('role.' + r)}</button>`).join('') + `</div>`;
     h += own.length ? `<div class="grid" style="margin-top:8px">${own.map(creaCard).join('')}</div>` : `<p class="note">${T('noCrea')}</p>`;
@@ -369,7 +370,7 @@ const UI = (() => {
     D.TOOLS.forEach(t => { if (G.toolOff(t.id)) bf.push(`<div class="chip r">${F(T('offChip'), { t: toolName(t.id), s: fmtTime((S.off[t.id] - now()) / 1000) })}</div>`); });
     if (G.rank() >= 1) bf.push(`<div class="chip p">${ic('souls', 'ic')}${T('ranks')[G.rank() - 1][0]}</div>`);
     const bh = bf.join(''); if ($('buffs').innerHTML !== bh) $('buffs').innerHTML = bh;
-    $('tapHint').textContent = G.boss ? T('bossTap') : '';
+    $('tapHint').textContent = G.boss ? T(PG.isDesktop() ? 'bossTapD' : 'bossTap') : '';
     const onb = S.onb < G.ONB_DONE; document.body.classList.toggle('onb', onb);
     const ob = $('onb'), ot = onb ? T('onb.s' + S.onb) : ''; if (ob.textContent !== ot) ob.textContent = ot; ob.classList.toggle('hidden', !onb || !!G.boss);
     if (onb && tab !== 'tools') setTab('tools');
@@ -409,14 +410,14 @@ const UI = (() => {
     const pl = $('player'); pl.querySelector('.hpb i').style.width = (hpk * 100) + '%'; pl.querySelector('.hpb span').textContent = `${T('hpL')} ${fmt(Math.max(0, S.pl.hp))}/${fmt(mh)}`;
     pl.querySelector('.xpb i').style.width = (S.pl.xp / xn * 100) + '%'; pl.querySelector('.xpb span').textContent = `${T('xpL')} ${fmt(S.pl.xp)}/${fmt(xn)}`;
     pl.classList.toggle('low', hpk < 0.25);
-    const hh = G.hearts, mh2 = G.maxHearts(), hs = '♥'.repeat(Math.max(0, hh)) + '<i>' + '♥'.repeat(Math.max(0, mh2 - hh)) + '</i>'; const he = $('hrt'); if (he.innerHTML !== hs) he.innerHTML = hs; pl.classList.toggle('hurt', hh <= 2);
+    const hh = G.hearts, mh2 = G.maxHearts(), hs = HEART.repeat(Math.max(0, hh)) + '<i>' + HEART.repeat(Math.max(0, mh2 - hh)) + '</i>'; const he = $('hrt'); if (he.innerHTML !== hs) he.innerHTML = hs; pl.classList.toggle('hurt', hh <= 2);
     const pr = S.press || 0, pe = $('press'); pe.classList.toggle('hidden', pr < 3 || !!G.boss || S.onb < G.ONB_DONE);
     pe.querySelector('b').textContent = G.erupting() ? T('eruptL') : T('pressL'); pe.querySelector('.pb i').style.height = pr + '%';
     pe.querySelector('small').textContent = Math.floor(pr) + ' %'; pe.className = 'ov' + (pe.classList.contains('hidden') ? ' hidden' : '') + (G.erupting() ? ' erupt' : pr >= 75 ? ' p75' : pr >= 50 ? ' p50' : pr >= 25 ? ' p25' : '');
     if (G.elite) { const eb = $('eliteB').querySelector('.eb i'); if (eb) eb.style.width = Math.max(0, G.elite.t / D.ELITE.offer * 100) + '%'; }
     // boss
     const B = G.boss, hud = $('bossHud');
-    if (B) { const hh = '♥'.repeat(Math.max(0, B.hearts)) + '<i>' + '♥'.repeat(Math.max(0, B.maxHearts - B.hearts)) + '</i>'; const he = hud.querySelector('.hearts'); if (he.innerHTML !== hh) he.innerHTML = hh; hud.querySelector('.ph').textContent = T('phaseL') + ' ' + (B.phase + 1) + '/3';
+    if (B) { const hh = HEART.repeat(Math.max(0, B.hearts)) + '<i>' + HEART.repeat(Math.max(0, B.maxHearts - B.hearts)) + '</i>'; const he = hud.querySelector('.hearts'); if (he.innerHTML !== hh) he.innerHTML = hh; hud.querySelector('.ph').textContent = T('phaseL') + ' ' + (B.phase + 1) + '/3';
       hud.classList.remove('hidden'); hud.querySelector('b').textContent = bossName(B.b.id); hud.querySelector('.bar i').style.width = Math.max(0, B.hp / B.max * 100) + '%'; hud.querySelector('.hp').textContent = fmt(Math.max(0, B.hp)); hud.querySelector('.tm').textContent = Math.ceil(B.t) + 's'; hud.querySelector('button').textContent = T('bossGiveUp'); }
     else hud.classList.add('hidden');
     $('goal').style.display = B ? 'none' : ''; $('mpsBox').style.display = B ? 'none' : '';
@@ -556,7 +557,7 @@ const UI = (() => {
     const r = G.rush, el = $('rush');
     if (!r) { el.classList.add('hidden'); el.innerHTML = ''; $('stage').classList.remove('rushOn'); document.body.classList.remove('rushOn'); return; }
     el.classList.remove('hidden'); el.className = 'ov ' + r.phase; $('stage').classList.toggle('rushOn', r.phase === 'on'); document.body.classList.toggle('rushOn', r.phase === 'on');
-    if (r.phase === 'offer') el.innerHTML = `<button id="rushGo"><b>${T('rushT')}</b><span>${T('rushOffer')}</span><i class="rt"><i></i></i></button>`;
+    if (r.phase === 'offer') el.innerHTML = `<button id="rushGo"><b>${T('rushT')}</b><span>${T(PG.isDesktop() ? 'rushOfferD' : 'rushOffer')}</span><i class="rt"><i></i></i></button>`;
     else el.innerHTML = `<div class="rh"><span class="rm"></span><span class="rn"></span><span class="rb"></span></div><div class="heat"><i></i><em>${T('heatL')}</em></div>
       <button id="rushCash"><b>${T('rushCash')}</b><span class="rcv"></span></button>` + (PG.rewardedOk() ? `<button class="adb" id="rushAd">${ic('video')}${T('rushAd')}</button>` : '');
     const on = (id, f) => { const e = $(id); if (e) e.addEventListener('pointerdown', ev => { ev.stopPropagation(); ev.preventDefault(); f(); }); };

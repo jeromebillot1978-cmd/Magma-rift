@@ -1,14 +1,13 @@
 <!DOCTYPE html>
 <html lang="en" class="pg-boot">
 <head>
-<!-- Playgama Bridge SDK (premier script, compatible CrazyGames). Copie locale de secours si le CDN est bloqué (test hors Playgama). -->
-<script src="https://bridge.playgama.com/v2/stable/playgama-bridge.js" onerror="document.write('<script src=&quot;js/playgama-bridge.js&quot;><\/script>')"></script>
+<!-- Playgama Bridge SDK : premier script du <head>, chargé normalement -->
+<script src="https://bridge.playgama.com/v2/stable/playgama-bridge.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#070302">
 <title>Magma Rift</title>
-<link rel="stylesheet" href="fonts/fonts.css">
-<link rel="stylesheet" href="css/style.css">
+<style>html.pg-boot,html.pg-boot body{background:#070302}html.pg-boot body>*{visibility:hidden}</style>
 </head>
 <body>
 <!-- Icônes SVG (pas d'emoji, règle Playgama 4.3.2) -->
@@ -105,17 +104,6 @@
 <div id="modal" class="hidden"><div class="bk"></div><div class="win glass lavaedge" id="mWin"></div></div>
 <div id="toasts"></div>
 
-<script src="js/i18n.js"></script>
-<script src="js/data.js"></script>
-<script src="js/pg.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/state.js"></script>
-<script src="js/crazy.js"></script>
-<script src="js/game.js"></script>
-<script src="js/crea.js"></script>
-<script src="js/rpg.js"></script>
-<script src="js/fx.js"></script>
-<script src="js/ui.js"></script>
-<script src="js/main.js"></script>
+<script src="js/boot.js"></script>
 </body>
 </html>

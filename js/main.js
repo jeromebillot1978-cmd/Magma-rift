@@ -7,7 +7,7 @@ let paused = false, lastFrame = performance.now(), uiT = 0;
 function frame(t) {
   requestAnimationFrame(frame);
   let dt = (t - lastFrame) / 1000; lastFrame = t; if (dt > 0.1) dt = 0.1; if (dt < 0) dt = 0;
-  if (paused || PG.adOpen || (window.CG && CG.adOn)) return;               // pause pendant les pubs (et quand la plateforme le demande)
+  if (paused || PG.adOpen || G.adBusy || (window.CG && CG.adOn)) return;               // pause pendant les pubs (et quand la plateforme le demande)
   G.tick(dt); Snd.tick(dt); FX.draw(dt);
   uiT += dt; if (uiT > 0.1) { uiT = 0; UI.update(); }
 }
@@ -41,14 +41,15 @@ function start() {
   UI.update();
   if (loaded) G.offline();
   S.last = now(); save();
-  requestAnimationFrame(frame);
+  requestAnimationFrame(t => { lastFrame = t; frame(t); firstFrame(); });
 }
+// game_ready : envoyé quand la première image jouable est à l'écran
+function firstFrame() { document.documentElement.classList.remove('pg-boot'); requestAnimationFrame(() => { PG.progress(100); PG.gameReady(); CG.loadingStop(); CG.gameplayStart(); }); }
 (function boot() {
-  PG.progress(10);
+  PG.progress(88);
   Promise.race([PG.init(), new Promise(r => setTimeout(() => r(false), 8000))]).catch(() => false)
     .then(ok => (ok ? true : Promise.race([CG.init(), new Promise(r => setTimeout(() => r(false), 6000))]).catch(() => false)))
     .then(() => {
-    CG.loadingStart(); PG.progress(70); start(); PG.progress(100);
-    document.documentElement.classList.remove('pg-boot'); PG.gameReady(); CG.loadingStop(); CG.gameplayStart();
+    CG.loadingStart(); PG.progress(90); start();
   });
 })();

@@ -10,7 +10,7 @@ const PG = (() => {
   const KEYS = ['mr3_save'];
   let flushT = null;
   async function init() {
-    if (B()) { try { await B().initialize(); ready = true; } catch (e) { ready = false; } }
+    ready = !!(await (window.__bridgeInit || Promise.resolve(false)));   // initialisé par boot.js avant tout chargement du jeu
     if (!ready) return false;
     const b = B();
     audioOn = b.platform.isAudioEnabled !== false;
@@ -26,10 +26,13 @@ const PG = (() => {
   }
   const store = {
     get: (k, d) => { if (!(k in cache) && window.CG && CG.ready) { const v = CG.load(k); if (v != null) cache[k] = v; } return k in cache ? cache[k] : d; },
-    set(k, v) { v = String(v); if (cache[k] === v) return; cache[k] = v; dirty.add(k); clearTimeout(flushT); flushT = setTimeout(flush, 1500); },
+    set(k, v) { v = String(v); if (cache[k] === v) return; cache[k] = v; dirty.add(k); flushLater(); },
   };
+  // écritures groupées et espacées (au plus une toutes les 10 s), immédiates à la pause / fermeture
+  let lastFlush = 0;
+  function flushLater() { clearTimeout(flushT); flushT = setTimeout(flush, Math.max(4000, 10000 - (Date.now() - lastFlush))); }
   function flush() {
-    clearTimeout(flushT); if (dirty.size && !ready && window.CG && CG.ready) { dirty.forEach(k => CG.save(k, cache[k])); dirty.clear(); return; }
+    clearTimeout(flushT); lastFlush = Date.now(); if (dirty.size && !ready && window.CG && CG.ready) { dirty.forEach(k => CG.save(k, cache[k])); dirty.clear(); return; }
     if (!dirty.size || !ready) { dirty.clear(); return; }
     const ks = [...dirty]; dirty.clear();
     try { B().storage.set(ks, ks.map(k => cache[k])).catch(() => {}); } catch (e) {}
@@ -67,6 +70,8 @@ const PG = (() => {
     get adOpen() { return adOpen; }, init, store, flush, interstitial, rewarded, rewardedOk, testMode,
     get ready() { return ready; }, get audioAllowed() { return audioOn; },
     isTouch() { try { const t = ready && B().device.type; return t === 'mobile' || t === 'tablet'; } catch (e) { return false; } },
+    // type d'appareil donné par le Bridge (les consignes suivent device.type, pas la largeur d'écran)
+    isDesktop() { try { const coarse = matchMedia('(pointer:coarse)').matches; return ready ? B().device.type === 'desktop' && !coarse : !coarse; } catch (e) { return true; } },
     language() { try { return (ready && B().platform.language) || 'en'; } catch (e) { return 'en'; } },
     progress(p) { if (ready) try { B().setGameLoadingProgress(Math.round(p)); } catch (e) {} },
     gameReady() { if (ready) try { B().platform.sendMessage('game_ready'); } catch (e) {} },

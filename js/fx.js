@@ -453,7 +453,7 @@ const FX = (() => {
     const hs = glowSprite('63,240,255', 50); g.drawImage(hs, px - 45, py - 45, 90, 90);
     g.fillStyle = '#1a2a3a'; g.strokeStyle = '#3ff0ff'; g.lineWidth = 3; g.beginPath(); g.moveTo(px, py - 24); g.lineTo(px + 20, py - 14); g.lineTo(px + 16, py + 10); g.lineTo(px, py + 22); g.lineTo(px - 16, py + 10); g.lineTo(px - 20, py - 14); g.closePath(); g.fill(); g.stroke();
     g.fillStyle = '#3ff0ff'; g.beginPath(); g.arc(px, py - 2, 6, 0, 7); g.fill(); g.globalAlpha = 1;
-    g.fillStyle = 'rgba(255,255,255,.35)'; g.font = '700 11px Rajdhani, sans-serif'; g.textAlign = 'center'; g.fillText('◀  ▶', px, py + 40);
+    g.fillStyle = 'rgba(255,255,255,.35)'; [[-1, px - 30], [1, px + 30]].forEach(([d, x]) => { g.beginPath(); g.moveTo(x + d * 7, py); g.lineTo(x - d * 5, py - 7); g.lineTo(x - d * 5, py + 7); g.closePath(); g.fill(); });
   }
   const bossWX = w => bossGeo.x + w.x * bossGeo.s, bossWY = w => bossGeo.y + w.y * bossGeo.s;
   const addX = a => bossGeo.x + a.side * bossGeo.s * 1.25, addY = a => bossGeo.y + bossGeo.s * 0.55;
