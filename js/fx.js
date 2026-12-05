@@ -472,7 +472,7 @@ const FX = (() => {
       const bw = Math.max(60, s * 2.2), bx = q.x - bw / 2, byy = q.y - s * 1.35;
       g.fillStyle = 'rgba(0,0,0,.7)'; g.fillRect(bx - 1, byy - 1, bw + 2, 8); g.fillStyle = D.RARITY[m.def.rar].col; g.fillRect(bx, byy, bw * Math.max(0, m.hp / m.max), 6);
       g.font = '900 10px Orbitron, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.lineWidth = 3; g.strokeStyle = '#000';
-      const nm = T('mon.' + m.def.id) + (m.tier ? ' +' + m.tier : ''); g.strokeText(nm, q.x, byy - 4); g.fillStyle = D.RARITY[m.def.rar].col; g.fillText(nm, q.x, byy - 4);
+      const nm = (m.def.crea ? K.name(m.def.id, 0) : T('mon.' + m.def.id)) + (m.tier ? ' +' + m.tier : ''); g.strokeText(nm, q.x, byy - 4); g.fillStyle = D.RARITY[m.def.rar].col; g.fillText(nm, q.x, byy - 4);
       if (m.fight && Math.random() < 0.1) part(q.x - m.dir * s, q.y, rnd(-40, 40), rnd(-80, -20), 0.5, 2, m.def.col);
     }
     for (const b of bombs) {
