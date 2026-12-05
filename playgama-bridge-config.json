@@ -1,13 +1,43 @@
 {
     "advertisement": {
         "interstitial": {
-            "placementFallback": "rebirth",
+            "placementFallback": "rush_end",
             "placements": [
                 {
                     "id": "rebirth"
                 },
                 {
                     "id": "boss"
+                },
+                {
+                    "id": "rush_end"
+                },
+                {
+                    "id": "zone"
+                },
+                {
+                    "id": "chest"
+                },
+                {
+                    "id": "daily"
+                },
+                {
+                    "id": "offline"
+                },
+                {
+                    "id": "egg"
+                },
+                {
+                    "id": "forge"
+                },
+                {
+                    "id": "event"
+                },
+                {
+                    "id": "depth"
+                },
+                {
+                    "id": "menu"
                 }
             ]
         },

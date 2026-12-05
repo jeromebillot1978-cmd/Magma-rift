@@ -31,7 +31,8 @@ const UI = (() => {
     w.querySelectorAll('[data-mb]').forEach(el => el.addEventListener('click', () => { const b = cur.buttons ? cur.buttons[+el.dataset.mb] : null; if (b && b.keep) { b.fn && b.fn(); return; } closeModal(); if (b && b.fn) b.fn(); }));
     if (cur.onShow) cur.onShow(w);
   }
-  function closeModal() { if (cur && cur.onClose) cur.onClose(); cur = null; next(); }
+  // pause pub : après une fenêtre marquée « pause », quand plus aucune fenêtre n'attend (pause naturelle du jeu)
+  function closeModal() { const pl = cur && cur.pause; if (cur && cur.onClose) cur.onClose(); cur = null; next(); if (pl && !cur) setTimeout(() => G.inter(pl), 350); }
   const lootHtml = got => `<div class="loot">${Object.entries(got).filter(([k, v]) => v && D.RES.includes(k)).map(([k, v]) => `<span>${ic(k)}+${fmt(v)}</span>`).join('')}</div>`;
 
   /* ---------- Noms ---------- */
@@ -434,15 +435,15 @@ const UI = (() => {
   function bossEnd(win, b, got, first, canRevive, secs, rec) {
     const nz = !b.world && first && b.zone + 1 < 8 ? `<p style="color:#5cff9d">${F(T('zoneOpened'), { z: T('zones.' + D.ZONES[b.zone + 1].id)[0] })}</p>` : '';
     if (win) modal({ title: T('bossWin'), rc: '#ffc23a', html: `<div class="rays"><img class="hero" src="${FX.creaIcon(b.shape, b.col, 160)}" alt=""></div><p><b>${bossName(b.id)}</b> · ${fmtTime(secs || 0)}${rec ? ` · <b style="color:var(--gold)">${T('newRec')}</b>` : ''}</p>${first ? `<p style="color:var(--gold)">${T('bossTrophy')}</p>` : ''}${nz}${lootHtml(got)}`,
-      buttons: [...(PG.rewardedOk() ? [{ t: T('evDouble'), ad: true, fn: () => G.lootDouble(Object.assign({}, b.reward, { msec: 10 })) }] : []), { t: T('claim'), cls: 'gold', fn: () => G.inter('boss') }] });
+      buttons: [...(PG.rewardedOk() ? [{ t: T('evDouble'), ad: true, fn: () => G.lootDouble(Object.assign({}, b.reward, { msec: 10 })) }] : []), { t: T('claim'), cls: 'gold' }], pause: 'boss' });
     else modal({ title: T('bossLose'), rc: '#ff3355', html: `<img class="hero" style="opacity:.6" src="${FX.creaIcon(b.shape, b.col, 160)}" alt=""><p>${bossName(b.id)}</p><p style="color:#5cff9d">${b.depth ? '' : T('bossKeep')}</p>`,
-      buttons: [{ t: T('bossRetry'), cls: 'gold', fn: () => G.bossRetry() }, ...(canRevive ? [{ t: T('bossRevive'), ad: true, keep: true, fn: () => G.bossRevive() }] : []), { t: T('close'), cls: 'ghost', fn: () => G.inter('boss') }] });
+      buttons: [{ t: T('bossRetry'), cls: 'gold', fn: () => G.bossRetry() }, ...(canRevive ? [{ t: T('bossRevive'), ad: true, keep: true, fn: () => G.bossRevive() }] : []), { t: T('close'), cls: 'ghost' }], pause: 'boss' });
   }
-  function depthEnd(n, got, secs) { modal({ title: F(T('depthWin'), { n }), rc: '#ff2a5a', html: `<p>${fmtTime(secs)} · ${T('depthRec')} ${S.rec.depth}</p>${lootHtml(got)}`, buttons: [{ t: F(T('depthNext'), { n: n + 1 }), cls: 'gold', fn: () => setTimeout(() => G.depthFight(), 300) }, { t: T('close'), cls: 'ghost' }] }); }
-  function titan(n) { modal({ title: T('titanAwake'), rc: '#ff5ad2', html: `<div class="rays"><svg style="width:110px;height:110px;color:#ffd23a"><use href="#i-phoenix"/></svg></div><p style="font:900 18px var(--fh)">${T('titanN')[n - 1]}</p><p>${T('titanFx')[n - 1]}</p>`, buttons: [{ t: T('ok'), cls: 'gold' }] }); }
+  function depthEnd(n, got, secs) { modal({ title: F(T('depthWin'), { n }), rc: '#ff2a5a', html: `<p>${fmtTime(secs)} · ${T('depthRec')} ${S.rec.depth}</p>${lootHtml(got)}`, buttons: [{ t: F(T('depthNext'), { n: n + 1 }), cls: 'gold', fn: () => setTimeout(() => G.depthFight(), 300) }, { t: T('close'), cls: 'ghost' }], pause: 'depth' }); }
+  function titan(n) { modal({ title: T('titanAwake'), rc: '#ff5ad2', html: `<div class="rays"><svg style="width:110px;height:110px;color:#ffd23a"><use href="#i-phoenix"/></svg></div><p style="font:900 18px var(--fh)">${T('titanN')[n - 1]}</p><p>${T('titanFx')[n - 1]}</p>`, buttons: [{ t: T('ok'), cls: 'gold' }], pause: 'rebirth' }); }
   function ending() { modal({ title: T('endT'), rc: '#ff2a5a', html: `<div class="rays"><svg style="width:110px;height:110px;color:#ff2a5a"><use href="#i-phoenix"/></svg></div><p>${T('endTxt')}</p>`, buttons: [{ t: T('endBtn'), cls: 'gold' }] }); }
   function loot(type, got, lootDef) {
-    modal({ title: T('evLoot'), rc: type === 'dragon' ? '#ff5ad2' : '#ffc23a', html: `<p>${T('ev.' + type)[0]}</p>${lootHtml(got)}`, buttons: [...(PG.rewardedOk() ? [{ t: T('evDouble'), ad: true, fn: () => G.lootDouble(lootDef) }] : []), { t: T('claim'), cls: 'gold' }] });
+    modal({ pause: 'event', title: T('evLoot'), rc: type === 'dragon' ? '#ff5ad2' : '#ffc23a', html: `<p>${T('ev.' + type)[0]}</p>${lootHtml(got)}`, buttons: [...(PG.rewardedOk() ? [{ t: T('evDouble'), ad: true, fn: () => G.lootDouble(lootDef) }] : []), { t: T('claim'), cls: 'gold' }] });
   }
 
   /* ---------- Récompenses ---------- */
@@ -450,7 +451,7 @@ const UI = (() => {
   function hatch(c, isNew, emb) {
     const rc = D.RARITY[c.rar].col;
     modal({
-      title: isNew ? T('hatch') : T('dupe'), rc,
+      title: isNew ? T('hatch') : T('dupe'), rc, pause: 'egg',
       html: `<div class="hatchEgg eggArt"></div>`,
       buttons: [{ t: T('ok'), cls: 'gold' }],
       onShow: w => {
@@ -465,14 +466,14 @@ const UI = (() => {
       },
     });
   }
-  function forged(a) { modal({ title: T('forged'), rc: '#ffc23a', html: `<div class="rays"><svg style="width:120px;height:120px;color:#ffc23a;filter:drop-shadow(0 0 20px #ffc23a)"><use href="#i-gem"/></svg></div><p style="font:900 18px var(--fh)">${T('art.' + a.id)[0]}</p><p>${T('art.' + a.id)[1]}</p>` }); }
+  function forged(a) { modal({ pause: 'forge', title: T('forged'), rc: '#ffc23a', html: `<div class="rays"><svg style="width:120px;height:120px;color:#ffc23a;filter:drop-shadow(0 0 20px #ffc23a)"><use href="#i-gem"/></svg></div><p style="font:900 18px var(--fh)">${T('art.' + a.id)[0]}</p><p>${T('art.' + a.id)[1]}</p>` }); }
   function chest(got, r, k) {
-    modal({ title: T('chestOpen'), rc: '#ffc23a', html: `<div class="rays"><svg style="width:110px;height:110px"><use href="#i-chest"/></svg></div>${lootHtml(got)}`, buttons: [...(PG.rewardedOk() ? [{ t: T('chestAd'), ad: true, fn: () => G.chestDouble(r, k) }] : []), { t: T('claim'), cls: 'gold' }] });
+    modal({ pause: 'chest', title: T('chestOpen'), rc: '#ffc23a', html: `<div class="rays"><svg style="width:110px;height:110px"><use href="#i-chest"/></svg></div>${lootHtml(got)}`, buttons: [...(PG.rewardedOk() ? [{ t: T('chestAd'), ad: true, fn: () => G.chestDouble(r, k) }] : []), { t: T('claim'), cls: 'gold' }] });
   }
   function offline(gain, secs, big) {
     if (big) modal({ title: T('off24'), rc: '#ff5ad2', html: `<p>${T('off24Txt')}</p><div class="rays"><svg style="width:100px;height:100px"><use href="#i-chest"/></svg></div>`, buttons: [{ t: T('claim'), cls: 'pink', fn: () => G.return24() }] });
     const f = arguments[3] || {};
-    if (gain > 0) modal({ title: T('offT'), html: `<p>${F(T('offTxt'), { t: fmtTime(secs) })}</p><div class="offList">
+    if (gain > 0) modal({ pause: 'offline', title: T('offT'), html: `<p>${F(T('offTxt'), { t: fmtTime(secs) })}</p><div class="offList">
       <div>${ic('magma')}<span>${T('offMagma')}</span><b>+${fmt(gain + (f.dropMagma || 0))}</b></div>
       ${f.drops ? `<div>${ic('magma')}<span>${T('offDrops')}</span><b>${fmt(f.drops)}</b></div>` : ''}
       ${f.embers ? `<div>${ic('embers')}<span>${T('offFound')}</span><b>+${fmt(f.embers)}</b></div>` : ''}
@@ -495,7 +496,7 @@ const UI = (() => {
   }
   function settings() {
     modal({
-      title: T('settings'),
+      title: T('settings'), pause: 'menu',
       html: `<div class="vol"><span>${T('vol')}</span><input type="range" min="0" max="1" step="0.05" id="volS" value="${S.vol.s}"></div>
         <div class="vol"><span>${T('music')}</span><input type="range" min="0" max="1" step="0.05" id="volM" value="${S.vol.m}"></div>
         <div class="vol"><span>${T('mute')}</span><input type="checkbox" id="muteC" ${S.muted ? 'checked' : ''} style="width:22px;height:22px;accent-color:#ff7a1a"></div>
@@ -564,7 +565,7 @@ const UI = (() => {
     document.body.classList.remove('onb'); build2();
   }
   function build2() { last.tools = ''; dirtyF = true; }
-  function master(got) { modal({ title: T('masterT'), rc: '#ffd23a', html: `<div class="rays"><svg style="width:110px;height:110px"><use href="#i-chest"/></svg></div><p>${T('masterTxt')}</p>${lootHtml(got)}`, buttons: [{ t: T('claim'), cls: 'gold' }] }); }
+  function master(got) { modal({ pause: 'event', title: T('masterT'), rc: '#ffd23a', html: `<div class="rays"><svg style="width:110px;height:110px"><use href="#i-chest"/></svg></div><p>${T('masterTxt')}</p>${lootHtml(got)}`, buttons: [{ t: T('claim'), cls: 'gold' }] }); }
   function death(why) {
     const [k, mid] = why.split(':');
     $('dTitle').textContent = T('death');

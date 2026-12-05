@@ -30,14 +30,15 @@ const CG = (() => {
       } catch (e) { fin('failed'); }
     });
   }
+  let adOn = false;
   function midgame() {
     return new Promise(res => {
       if (!ready) { res(false); return; }
-      try { sdk.ad.requestAd('midgame', { adFinished: () => res(true), adError: () => res(false) }); } catch (e) { res(false); }
+      try { sdk.ad.requestAd('midgame', { adStarted: () => { adOn = true; }, adFinished: () => { adOn = false; res(true); }, adError: () => { adOn = false; res(false); } }); } catch (e) { adOn = false; res(false); }
     });
   }
   return {
-    init, rewarded, midgame, get ready() { return ready; },
+    init, rewarded, midgame, get ready() { return ready; }, get adOn() { return adOn; },
     loadingStart: () => call(() => sdk.game.loadingStart()), loadingStop: () => call(() => sdk.game.loadingStop()),
     gameplayStart: () => { if (!playing) { playing = true; call(() => sdk.game.gameplayStart()); } },
     gameplayStop: () => { if (playing) { playing = false; call(() => sdk.game.gameplayStop()); } },

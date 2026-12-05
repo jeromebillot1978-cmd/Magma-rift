@@ -7,7 +7,7 @@ let paused = false, lastFrame = performance.now(), uiT = 0;
 function frame(t) {
   requestAnimationFrame(frame);
   let dt = (t - lastFrame) / 1000; lastFrame = t; if (dt > 0.1) dt = 0.1; if (dt < 0) dt = 0;
-  if (paused) return;
+  if (paused || PG.adOpen || (window.CG && CG.adOn)) return;               // pause pendant les pubs (et quand la plateforme le demande)
   G.tick(dt); Snd.tick(dt); FX.draw(dt);
   uiT += dt; if (uiT > 0.1) { uiT = 0; UI.update(); }
 }

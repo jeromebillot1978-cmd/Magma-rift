@@ -34,13 +34,14 @@ const PG = (() => {
     const ks = [...dirty]; dirty.clear();
     try { B().storage.set(ks, ks.map(k => cache[k])).catch(() => {}); } catch (e) {}
   }
+  let adOpen = false;              // jeu en pause pendant la pub
   function interstitial(pl) {
     if (!ready && window.CG && CG.ready) return CG.midgame();
     return new Promise(res => {
       if (!ready || !B().advertisement.isInterstitialSupported) { res(false); return; }
       const b = B(); let done = false, opened = false;
-      const on = st => { if (st === 'opened') opened = true; if (st === 'closed') fin(true); if (st === 'failed') fin(false); };
-      const fin = ok => { if (done) return; done = true; clearTimeout(t); try { b.advertisement.off(b.EVENT_NAME.INTERSTITIAL_STATE_CHANGED, on); } catch (e) {} res(ok); };
+      const on = st => { if (st === 'opened') { opened = true; adOpen = true; } if (st === 'closed') fin(true); if (st === 'failed') fin(false); };
+      const fin = ok => { if (done) return; done = true; adOpen = false; clearTimeout(t); try { b.advertisement.off(b.EVENT_NAME.INTERSTITIAL_STATE_CHANGED, on); } catch (e) {} res(ok); };
       const t = setTimeout(() => { if (!opened) fin(false); }, 3000);
       try { b.advertisement.on(b.EVENT_NAME.INTERSTITIAL_STATE_CHANGED, on); b.advertisement.showInterstitial(pl); } catch (e) { fin(false); }
     });
@@ -63,7 +64,7 @@ const PG = (() => {
     });
   }
   return {
-    init, store, flush, interstitial, rewarded, rewardedOk, testMode,
+    get adOpen() { return adOpen; }, init, store, flush, interstitial, rewarded, rewardedOk, testMode,
     get ready() { return ready; }, get audioAllowed() { return audioOn; },
     isTouch() { try { const t = ready && B().device.type; return t === 'mobile' || t === 'tablet'; } catch (e) { return false; } },
     language() { try { return (ready && B().platform.language) || 'en'; } catch (e) { return 'en'; } },

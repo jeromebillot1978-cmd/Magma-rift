@@ -393,10 +393,11 @@ const G = (() => {
     const c = D.ZONES[i].cost; if (S.magma < c) return;
     S.magma -= c; S.zonesOpen++; S.zone = i; FX.setZone(); R.clear(); Snd.play('record', 0.8); buzz([30, 30, 60]);
     UI.toast(F(T('zoneNew'), { z: T('zones.' + D.ZONES[i].id)[0] }), 'gold');
+    setTimeout(() => inter('zone'), 900);                        // changement de zone : pause naturelle
   }
   /** Une zone s'ouvre quand le boss de la précédente est vaincu (et le Rift Infernal après 4 Titans) */
   const zoneLock = i => (i === 7 && S.titans < 4 ? 'titans' : !S.runBoss['b' + (i - 1)] ? 'boss' : '');
-  function travel(i) { if (i < S.zonesOpen && i !== S.zone && !boss) { S.zone = i; FX.setZone(); R.clear(); Snd.play('blue', 0.6); } }
+  function travel(i) { if (i < S.zonesOpen && i !== S.zone && !boss) { S.zone = i; FX.setZone(); R.clear(); Snd.play('blue', 0.6); setTimeout(() => inter('zone'), 900); } }
 
   /* ---------- Couche 5 : prestige ---------- */
   /* Réveil des Titans : battre le boss 2, 4, 6 puis 8 réveille un Titan (bonus permanent x2 + nouvelle progression) */
@@ -416,8 +417,7 @@ const G = (() => {
     if (rank() >= 2) S.zonesOpen = 2;
     if (rank() >= 3) { S.tools.pickB = 10; S.tools.pickO = 10; }
     S.inst = 0; combo = 0; FX.setZone(); FX.flash('#ff5ad2'); Snd.play('record', 0.9); buzz([80, 40, 120]);
-    save(); inter('rebirth');
-    if (awaken) UI.titan(S.titans);
+    save(); if (awaken) UI.titan(S.titans); else setTimeout(() => inter('rebirth'), 600);
   }
   function buyTalent(id) {
     const t = D.TALENTS.find(x => x.id === id), l = tal(id); if (l >= t.max) return;
@@ -484,6 +484,7 @@ const G = (() => {
     S.dayIdx = (S.streak - 1) % 30; const r = D.DAILY[S.dayIdx];
     const got = give(Object.assign({}, r, { egg: 0 })); for (let i = 0; i < (r.egg || 0); i++) K.hatch(r.big >= 3 ? 3 : r.big >= 2 ? 2 : 1);
     Snd.play('record', 0.8); buzz([40, 30, 80]); UI.rewardFx(got); save();
+    if (!r.egg) setTimeout(() => inter('daily'), 1200);           // les œufs ouvrent une fenêtre : la pause pub viendra à sa fermeture
   }
   const chestReady = () => now() >= S.chestAt;
   function openChest() {
@@ -524,9 +525,12 @@ const G = (() => {
     });
   }
   function speedAd() { ad('speed_x2', () => { S.speedUntil = Math.min(now() + 30 * 60e3, Math.max(now(), S.speedUntil) + D.SPEED_AD); FX.flash('#3ff0ff'); }); }
+  /** Pause pub (interstitielle) : seulement aux pauses naturelles, jamais pendant un boss, une Ruée ou la découverte guidée.
+      Le délai minimal entre deux pubs est géré par le Bridge (pas de minuterie dans le jeu). */
   function inter(pl) {
-    if (now() - interAt < 180e3) return; interAt = now(); Snd.setAd(false);
-    PG.interstitial(pl).then(() => Snd.setAd(true));
+    if (adBusy || boss || rush || S.onb < ONB_DONE) return;
+    Snd.setAd(false); if (window.CG && CG.ready) CG.gameplayStop();
+    PG.interstitial(pl).then(() => { Snd.setAd(true); if (window.CG && CG.ready && !R.dead) CG.gameplayStart(); });
   }
 
   /* ---------- Gouttes de magma : chaque goutte qui touche le sol est pénalisée ---------- */
@@ -646,6 +650,7 @@ const G = (() => {
     if (score > (S.rec.rushW && S.rec.rushWk === weekKey() ? S.rec.rushW : 0)) { S.rec.rushW = score; S.rec.rushWk = weekKey(); }
     UI.rushEnd({ total, catches: rush.catches, boom, score, rec, bonus });
     rush = null; rushT = rnd(D.RUSH.min, D.RUSH.max) * (S.titans >= 3 ? 0.7 : 1); UI.rush(); save(); LB.submit('weekly_rush', S.rec.rushW || 0);
+    setTimeout(() => inter('rush_end'), 1800);                 // fin de Ruée : pause naturelle
   }
   function rushAd() { if (!rushOn() || rush.ext) return; ad('event_x2', () => { if (rushOn()) { rush.ext = true; rush.t += 15; rush.dur += 15; UI.toast(T('rushExt'), 'good'); } }); }
 
