@@ -219,6 +219,8 @@ D.ACH = (() => {
   [1, 10].forEach(n => add('chest', '', n)); add('catas', '', 1, 1);                                               // 3
   [3, 7, 30].forEach(n => add('streak', '', n));                                                                   // 3
   [1, 5, 13].forEach(n => add('artifact', '', n));                                                                 // 3
+  // succès prestigieux
+  add('titans', '', 1); add('titans', '', 4); add('flawless', '', 10, 1); add('depth', '', 10); add('depth', '', 100, 1); add('collmax', '', 50, 1); add('riftfast', '', 1, 1);
   return A;
 })();
 

@@ -18,7 +18,7 @@ const G = (() => {
   function prodMult() {
     return Math.pow(D.ZONE_MULT, S.zonesOpen - 1) * (1 + D.SOUL_PROD * S.soulsLife) * (1 + 0.005 * achN()) * (1 + D.BOSS_TROPHY * trophies())
       * (1 + creaB('prod') + creaB('dragon')) * (1 + creaB('all')) * (1 + artV('prod')) * (1 + D.TALENTS[0].v * tal('speed'))
-      * (rank() >= 5 ? 3 : 1) * (worldEv() === 'lavatide' ? 1.5 : 1) * R.levelMult();
+      * (rank() >= 5 ? 3 : 1) * (worldEv() === 'lavatide' ? 1.5 : 1) * R.levelMult() * Math.pow(2, S.titans);
   }
   let halted = 0, rush = null, rushT = 150;
   const rushOn = () => !!rush && rush.phase === 'on';                                   // catastrophe : production stoppée (s)
@@ -98,7 +98,7 @@ const G = (() => {
   function newRock() {
     const onb = S.onb < ONB_DONE, hp = onb ? D.ROCK.tutHp : D.ROCK.hp(S.zone);
     let kind = 'rock';
-    if (!onb && Math.random() < D.ROCK.special) { const r = Math.random(); kind = r < 0.5 ? 'gold' : r < 0.85 ? 'crystal' : 'fossil'; }
+    if (!onb && Math.random() < D.ROCK.special * (S.titans >= 2 ? 2 : 1)) { const r = Math.random(); kind = r < 0.5 ? 'gold' : r < 0.85 ? 'crystal' : 'fossil'; }
     rock = { hp, max: hp, kind, born: performance.now() };
   }
   const rockGain = () => Math.max(D.ROCK.min, mpsStable() * D.ROCK.sec) * (tempMult() || 1) * (1 + K.bonus('frap'));
@@ -313,7 +313,7 @@ const G = (() => {
     if (cr) setTimeout(() => (cr.src[0] === 'f' ? K.fragment(cr.id) : K.add(cr.id)), 900);
     FX.bossOut(true); Snd.play('record', 0.9); buzz([60, 40, 120]);
     UI.bossEnd(true, b, got, first, false, secs, recB); bossEndT = now();
-    if (b.final && first) setTimeout(() => UI.ending(), 2500);
+    if (b.final && first) { S.rec.riftDays = Math.round((now() - S.first) / 864e5 * 10) / 10; LB.submit('rift_speed', Math.max(1, Math.round((now() - S.first) / 60000))); setTimeout(() => UI.ending(), 2500); }
   }
   function bossLose() {
     const b = boss.b; FX.bossOut(false); Snd.play('penalty', 0.6);
@@ -399,15 +399,25 @@ const G = (() => {
   function travel(i) { if (i < S.zonesOpen && i !== S.zone && !boss) { S.zone = i; FX.setZone(); R.clear(); Snd.play('blue', 0.6); } }
 
   /* ---------- Couche 5 : prestige ---------- */
-  const soulsGain = () => Math.floor(D.soulsFor(S.runEarn) * (1 + artV('souls')) * (rank() >= 4 ? 1.5 : 1));
+  /* Réveil des Titans : battre le boss 2, 4, 6 puis 8 réveille un Titan (bonus permanent x2 + nouvelle progression) */
+  const titanBoss = () => (S.titans < 4 ? 'b' + (2 * S.titans + 1) : null);
+  const titanReady = () => !!titanBoss() && !!S.runBoss[titanBoss()];
+  const soulsGain = () => {
+    const n = Math.floor(D.soulsFor(S.runEarn) * (1 + artV('souls')) * (rank() >= 4 ? 1.5 : 1));
+    return titanReady() ? Math.max(n, 3 + 3 * S.titans) : n;
+  };
+  const canRebirth = () => titanReady() || (S.titans >= 4 && soulsGain() >= 1);
   function rebirth() {
-    const n = soulsGain(); if (n < 1 || boss) return;
+    const n = soulsGain(); if (!canRebirth() || boss) return;
+    const awaken = titanReady();
     S.souls += n; S.soulsLife += n; S.prestiges++; Q.add('prestige', 1);
+    if (awaken) { S.titans++; if (S.titans === 4) setTimeout(() => K.add('titanE'), 1500); }
     Object.assign(S, freshRun());
     if (rank() >= 2) S.zonesOpen = 2;
     if (rank() >= 3) { S.tools.pickB = 10; S.tools.pickO = 10; }
     S.inst = 0; combo = 0; FX.setZone(); FX.flash('#ff5ad2'); Snd.play('record', 0.9); buzz([80, 40, 120]);
     save(); inter('rebirth');
+    if (awaken) UI.titan(S.titans);
   }
   function buyTalent(id) {
     const t = D.TALENTS.find(x => x.id === id), l = tal(id); if (l >= t.max) return;
@@ -453,6 +463,7 @@ const G = (() => {
       case 'crea': return S.crea[a.key] ? 1 : 0; case 'clvl': return Math.max(0, ...Object.values(S.crea).map(o => o.l));
       case 'zone': return S.zonesOpen; case 'bossK': return S.bossWin[a.key] ? 1 : 0; case 'prestige': return S.prestiges;
       case 'crit': return S.cnt.crits; case 'event': return S.cnt.events; case 'dragon': return S.cnt.dragon; case 'combo': return S.cnt.bestCombo;
+      case 'flawless': return Object.keys(S.rec.flawless || {}).length; case 'depth': return S.rec.depth || 0; case 'collmax': return K.counts().max; case 'riftfast': return S.rec.riftDays != null && S.rec.riftDays <= 3 ? 1 : 0; case 'titans': return S.titans;
       case 'chest': return S.cnt.chests; case 'catas': return S.cnt.catas; case 'streak': return S.cnt.bestStreak || 0; case 'artifact': return S.art.length;
     }
     return 0;
@@ -634,7 +645,7 @@ const G = (() => {
     const rec = score > (S.rec.rush || 0); if (rec) S.rec.rush = score;
     if (score > (S.rec.rushW && S.rec.rushWk === weekKey() ? S.rec.rushW : 0)) { S.rec.rushW = score; S.rec.rushWk = weekKey(); }
     UI.rushEnd({ total, catches: rush.catches, boom, score, rec, bonus });
-    rush = null; rushT = rnd(D.RUSH.min, D.RUSH.max); UI.rush(); save();
+    rush = null; rushT = rnd(D.RUSH.min, D.RUSH.max) * (S.titans >= 3 ? 0.7 : 1); UI.rush(); save(); LB.submit('weekly_rush', S.rec.rushW || 0);
   }
   function rushAd() { if (!rushOn() || rush.ext) return; ad('event_x2', () => { if (rushOn()) { rush.ext = true; rush.t += 15; rush.dur += 15; UI.toast(T('rushExt'), 'good'); } }); }
 
@@ -686,7 +697,7 @@ const G = (() => {
     get combo() { return combo; }, comboMult, get halted() { return halted; }, fusion, get ev() { return ev; }, objs, get boss() { return boss; },
     earn, give, tap, pointer, vent, catasAd, startEvent, evDouble, lootDouble,
     zoneLock, bossReady, bossStart, bossRevive, bossRetry, bossGiveUp, bossLane, bossSwipe, depthFight, depthHp, toolCost, maxBuy, buyTool, hatch, creaUp, eggAd, forge, unlockZone, travel,
-    soulsGain, rebirth, buyTalent, Q, checkAch, achStat, dailyReady, claimDaily, chestReady, openChest, chestDouble, offline, offCollect, return24,
+    titanBoss, titanReady, canRebirth, soulsGain, rebirth, buyTalent, Q, checkAch, achStat, dailyReady, claimDaily, chestReady, openChest, chestDouble, offline, offCollect, return24,
     ad, speedAd, inter, tick, get adBusy() { return adBusy; },
   };
 })();

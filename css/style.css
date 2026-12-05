@@ -583,3 +583,11 @@ body.bossOn #player,body.bossOn #buffs,body.bossOn #combo,body.bossOn #rush{disp
 .offList{display:flex;flex-direction:column;gap:6px;margin:10px 0;text-align:left}
 .offList div{display:grid;grid-template-columns:26px 1fr auto;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;background:rgba(0,0,0,.35)}
 .offList .ico{width:22px;height:22px} .offList b{font:900 15px var(--fn);color:var(--gold)}
+
+.titans{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
+.titan{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;border-radius:12px;background:rgba(0,0,0,.4);border:1px solid var(--line);text-align:center;font-size:10.5px;color:var(--dim)}
+.titan svg{width:34px;height:34px;color:#3a2a2a} .titan b{font:900 11px var(--fh);color:#c8b0a0}
+.titan.on{border-color:#ffd23a;color:#ffe9a0} .titan.on svg{color:#ffd23a;filter:drop-shadow(0 0 8px #ffd23a)}
+.titan.ready{border-color:#ff5ad2;animation:glow 1.2s infinite} .titan.ready svg{color:#ff5ad2}
+.keepGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;text-align:left;font-size:12.5px}
+.keepGrid div{padding:8px;border-radius:10px;background:rgba(0,0,0,.35)} .keepGrid b{display:block;color:var(--gold);margin-bottom:3px}

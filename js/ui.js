@@ -77,6 +77,7 @@ const UI = (() => {
     document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === k || (sec && b.dataset.tab === 'more')));
     document.querySelectorAll('.pane').forEach(p => p.classList.toggle('hidden', p.id !== 'p-' + k));
     $('panel').scrollTop = 0; last[k] = ''; renderPane(); Snd.play('pop', 0.3, 1.3);
+    if (k === 'ach' && LB.type() === 'in_game') LB.entries('weekly_rush').then(list => { const el = $('lbList'); if (el && list && list.length) el.innerHTML = '<div class="stats" style="padding:6px 0 0">' + list.slice(0, 10).map(e => `<span>${e.rank}. ${String(e.name || '—').replace(/[<>&]/g, '')}</span><b>${fmt(e.score)}</b>`).join('') + '</div>'; });
   }
 
   /* ---------- Actions des panneaux (délégation) ---------- */
@@ -101,7 +102,9 @@ const UI = (() => {
       case 'zunlock': G.unlockZone(+id); break;
       case 'zgo': G.travel(+id); break;
       case 'boss': G.bossStart(id); break;
-      case 'rebirth': modal({ title: T('rebirthTitle'), html: `<p>${F(T('rebirthTxt'), { n: G.soulsGain() })}</p>`, rc: '#ff5ad2', buttons: [{ t: T('rebirth'), cls: 'pink', fn: () => G.rebirth() }, { t: T('cancel'), cls: 'ghost' }] }); break;
+      case 'depth': G.depthFight(); break;
+      case 'lbshow': LB.popup(id); break;
+      case 'rebirth': modal({ title: G.titanReady() ? T('awakenTitle') : T('rebirthTitle'), html: `<p>${F(T('rebirthTxt'), { n: G.soulsGain() })}</p>${G.titanReady() ? `<p style="color:var(--gold)">${T('titanFx')[S.titans]}</p>` : ''}<div class="keepGrid"><div><b>${T('keepT')}</b>${T('keepL')}</div><div><b>${T('resetT')}</b>${T('resetL')}</div></div>`, rc: '#ff5ad2', buttons: [{ t: T('rebirth'), cls: 'pink', fn: () => G.rebirth() }, { t: T('cancel'), cls: 'ghost' }] }); break;
       case 'tal': G.buyTalent(id); break;
       case 'qmain': G.Q.claimMain(); break;
       case 'qd': G.Q.claim('d', +id); break;
@@ -227,15 +230,21 @@ const UI = (() => {
         <svg viewBox="0 0 230 110" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%"><path d="M0 110 L0 70 L40 52 L70 64 L100 30 L130 30 L160 60 L200 48 L230 66 L230 110Z" fill="${z.hill[1]}"/><path d="M100 30 L130 30" stroke="${z.lava}" stroke-width="4"/><circle cx="115" cy="24" r="10" fill="${z.lava}" opacity=".6"/></svg></div>
         <div class="zb"><b class="nm">${i + 1}. ${T('zones.' + z.id)[0]}</b><div class="rs">${ic(z.res, 'ic')}${F(T('zoneRes'), { r: T('zones.' + z.id)[1] })}</div>${st}${bossRow(D.BOSSES[i])}</div></div>`;
     });
+    if (S.bossWin.w1) h += `</div><h3>${ic('skull')}${T('depthT')}<span class="sub">${T('depthRec')} ${S.rec.depth || 0}</span></h3><div class="glass" style="padding:10px"><p class="note">${T('depthTxt')}</p><button class="btn gold wide" data-act="depth" ${G.boss ? 'disabled' : ''}>${F(T('depthNext'), { n: (S.depth || 0) + 1 })} · ${ic('skull', 'ic')}${fmt(G.depthHp((S.depth || 0) + 1))}</button>`;
     h += `</div><h3>${ic('skull')}${T('worldBoss')}</h3><div class="wb">` + D.BOSSES.filter(b => b.world).map(b => `<div class="zn" style="--zl:${b.col};flex:auto"><div class="zb">${bossRow(b)}</div></div>`).join('') + `</div>`;
     return h;
   }
   function paneSoul() {
-    const n = G.soulsGain(), rk = G.rank();
-    let h = `<div class="glass soulBox"><div style="font:900 14px var(--fh);letter-spacing:2px;color:#ffcff0">${T('soulT')}</div><div class="big">${ic('souls')} ${fmt(S.souls)}</div>
-      <div style="font-size:13px;color:var(--dim)">+${fmt(S.soulsLife * 10)} % · ${F(T('rankNeed'), { n: S.prestiges })}</div>
-      <p class="note" style="margin:8px 0">${T('soulTxt')}</p>
-      ${n >= 1 ? `<button class="btn pink wide" data-act="rebirth">${F(T('soulGain'), { n })}</button>` : `<p class="note">${F(T('soulNeed'), { m: fmt(D.PRES_MIN) })} (${fmt(S.runEarn)})</p>`}</div>`;
+    const n = G.soulsGain(), rk = G.rank(), tb = G.titanBoss(), tr = G.titanReady();
+    let h = `<h3>${ic('phoenix')}${T('titansT')}<span class="sub">${S.titans}/4</span></h3><div class="titans">` + [0, 1, 2, 3].map(i => {
+      const on = i < S.titans, nx = i === S.titans;
+      return `<div class="titan${on ? ' on' : ''}${nx && tr ? ' ready' : ''}"><svg><use href="#i-phoenix"/></svg><b>${T('titanN')[i]}</b><span>${on ? T('titanFx')[i] : F(T('titanNeed'), { b: bossName('b' + (2 * i + 1)) })}</span></div>`;
+    }).join('') + `</div>`;
+    h += `<div class="glass soulBox"><div style="font:900 14px var(--fh);letter-spacing:2px;color:#ffcff0">${T('soulT')}</div><div class="big">${ic('souls')} ${fmt(S.souls)}</div>
+      <div style="font-size:13px;color:var(--dim)">+${fmt(S.soulsLife * 10)} % · x${Math.pow(2, S.titans)} ${T('titansProd')}</div>
+      <p class="note" style="margin:8px 0">${T('awakenTxt')}</p>
+      ${G.canRebirth() ? `<button class="btn pink wide" data-act="rebirth">${tr ? F(T('awakenBtn'), { t: T('titanN')[S.titans], n }) : F(T('soulGain'), { n })}</button>`
+        : `<p class="note">${tb ? F(T('titanNeed'), { b: bossName(tb) }) : F(T('soulNeed'), { m: fmt(D.PRES_MIN) }) + ' (' + fmt(S.runEarn) + ')'}</p>`}</div>`;
     h += `<h3>${ic('star')}${T('rankT')}</h3><div class="ranks">` + T('ranks').map((r, i) => `<div class="rk${i < rk ? ' on' : ''}"><b>${r[0]}</b>${r[1]}<div style="margin-top:3px;font:700 10px var(--fn)">${D.RANKS[i]}</div></div>`).join('') + `</div>`;
     h += `<h3>${ic('souls')}${T('talentsT')}</h3>`;
     D.TALENTS.forEach(t => {
@@ -275,7 +284,10 @@ const UI = (() => {
     const n = G.achN();
     const key = n + '|' + Math.floor(S.cnt.play / 5);
     if (key === achHtmlKey && last.ach) return last.ach; achHtmlKey = key;
-    let h = `<h3>${ic('trophy')}${F(T('achT'), { a: n, b: D.ACH.length })}<span class="sub">${F(T('achBonus'), { v: n })}</span></h3><div class="achs">`;
+    const wk = S.rec.rushWk === weekKey() ? S.rec.rushW || 0 : 0, bt = S.rec.boss || {};
+    let h = `<h3>${ic('star')}${T('weeklyT')}</h3><div class="glass" style="padding:10px"><p class="note">${T('weeklyTxt')}</p><div class="stats" style="padding:0"><span>${T('weeklyScore')}</span><b>${fmt(wk)}</b></div>${LB.on() ? `<button class="btn ghost wide" data-act="lbshow" data-id="weekly_rush">${T('lbOpen')}</button>` : ''}<div id="lbList"></div></div>`;
+    h += `<h3>${ic('trophy')}${T('recT')}</h3><div class="glass stats">` + [[T('recRush'), fmt(S.rec.rush || 0)], [T('recCombo'), fmt(S.cnt.bestCombo)], [T('recDepth'), fmt(S.rec.depth || 0)], [T('recFlaw'), Object.keys(S.rec.flawless || {}).length + '/10'], [T('recRift'), S.rec.riftDays != null ? S.rec.riftDays + ' j' : '—'], ...Object.keys(bt).map(k => [bossName(k), bt[k] + ' s'])].map(([a, v]) => `<span>${a}</span><b>${v}</b>`).join('') + `</div>`;
+    h += `<h3>${ic('trophy')}${F(T('achT'), { a: n, b: D.ACH.length })}<span class="sub">${F(T('achBonus'), { v: n })}</span></h3><div class="achs">`;
     D.ACH.forEach(a => {
       const on = !!S.ach[a.id], [nm, ds] = achName(a);
       h += `<div class="ach${on ? ' on' : ''}" title="${on || !a.hid ? nm + ' — ' + ds : T('hidden')}">${ic(on ? 'trophy' : a.hid ? 'lock' : 'star')}</div>`;
@@ -363,8 +375,8 @@ const UI = (() => {
     $('dot_crea').classList.toggle('hidden', !(S.crystals >= D.EGG_COST || S.eggAdAt <= now() || (K.team().length < D.TEAM_MAX && K.counts().own > K.team().length)));
     $('dot_dex').classList.toggle('hidden', !D.COLL_TIERS.some((t, i) => !S.collClaim[i] && K.pct() >= t.p));
     $('dot_map').classList.toggle('hidden', !(S.zonesOpen < 8 && S.magma >= D.ZONES[S.zonesOpen].cost));
-    $('dot_more').classList.toggle('hidden', !(G.soulsGain() >= 1 || D.TALENTS.some(t => G.tal(t.id) < t.max && S.souls >= D.talentCost(G.tal(t.id)))));
-    $('dot_soul').classList.toggle('hidden', !(G.soulsGain() >= 1 || D.TALENTS.some(t => G.tal(t.id) < t.max && S.souls >= D.talentCost(G.tal(t.id)))));
+    $('dot_more').classList.toggle('hidden', !(G.canRebirth() || D.TALENTS.some(t => G.tal(t.id) < t.max && S.souls >= D.talentCost(G.tal(t.id)))));
+    $('dot_soul').classList.toggle('hidden', !(G.canRebirth() || D.TALENTS.some(t => G.tal(t.id) < t.max && S.souls >= D.talentCost(G.tal(t.id)))));
     // bandeau d'infos (mobile) : objectif, bonus actifs, stabilité
     if (q) {
       const p = Math.min(q.n, G.Q.prog(q, S.mainP)), ok = p >= q.n, sg = $('sGoal');
@@ -427,6 +439,7 @@ const UI = (() => {
       buttons: [{ t: T('bossRetry'), cls: 'gold', fn: () => G.bossRetry() }, ...(canRevive ? [{ t: T('bossRevive'), ad: true, keep: true, fn: () => G.bossRevive() }] : []), { t: T('close'), cls: 'ghost', fn: () => G.inter('boss') }] });
   }
   function depthEnd(n, got, secs) { modal({ title: F(T('depthWin'), { n }), rc: '#ff2a5a', html: `<p>${fmtTime(secs)} · ${T('depthRec')} ${S.rec.depth}</p>${lootHtml(got)}`, buttons: [{ t: F(T('depthNext'), { n: n + 1 }), cls: 'gold', fn: () => setTimeout(() => G.depthFight(), 300) }, { t: T('close'), cls: 'ghost' }] }); }
+  function titan(n) { modal({ title: T('titanAwake'), rc: '#ff5ad2', html: `<div class="rays"><svg style="width:110px;height:110px;color:#ffd23a"><use href="#i-phoenix"/></svg></div><p style="font:900 18px var(--fh)">${T('titanN')[n - 1]}</p><p>${T('titanFx')[n - 1]}</p>`, buttons: [{ t: T('ok'), cls: 'gold' }] }); }
   function ending() { modal({ title: T('endT'), rc: '#ff2a5a', html: `<div class="rays"><svg style="width:110px;height:110px;color:#ff2a5a"><use href="#i-phoenix"/></svg></div><p>${T('endTxt')}</p>`, buttons: [{ t: T('endBtn'), cls: 'gold' }] }); }
   function loot(type, got, lootDef) {
     modal({ title: T('evLoot'), rc: type === 'dragon' ? '#ff5ad2' : '#ffc23a', html: `<p>${T('ev.' + type)[0]}</p>${lootHtml(got)}`, buttons: [...(PG.rewardedOk() ? [{ t: T('evDouble'), ad: true, fn: () => G.lootDouble(lootDef) }] : []), { t: T('claim'), cls: 'gold' }] });
@@ -566,7 +579,7 @@ const UI = (() => {
     const pl = $('player'); pl.classList.remove('lvup'); void pl.offsetWidth; pl.classList.add('lvup');
   }
   function dirty() { dirtyF = true; Object.keys(last).forEach(k => { last[k] = ''; }); achHtmlKey = ''; }
-  return { depthEnd, ending, rush, rushEnd, evolve, onbDone, bigBuy, dropCatas, majorEruption, master, death, closeDeath, levelUp, build, update, toast, rewardFx, rewardTxt, modal, closeModal, eventBanner, catastrophe, closeCatas, bossStart, bossEnd, loot, hatch, forged, chest, offline, achToast, dirty, setTab, get tab() { return tab; } };
+  return { titan, depthEnd, ending, rush, rushEnd, evolve, onbDone, bigBuy, dropCatas, majorEruption, master, death, closeDeath, levelUp, build, update, toast, rewardFx, rewardTxt, modal, closeModal, eventBanner, catastrophe, closeCatas, bossStart, bossEnd, loot, hatch, forged, chest, offline, achToast, dirty, setTab, get tab() { return tab; } };
 })();
 /* Raccourci utilisé par la couche Playgama */
 const toast = (m, k) => UI.toast(m, k);

@@ -308,3 +308,28 @@ Object.assign(TXT.fr, {
 });
 Object.assign(TXT.en, { offT: 'WHILE YOU WERE AWAY', offMagma: 'Magma produced', offDrops: 'Drops collected by your creatures', offFound: 'Found by your creatures', offEggs: 'Eggs found', streak: 'Day {n} · never resets' });
 Object.assign(TXT.fr, { offT: 'PENDANT VOTRE ABSENCE', offMagma: 'Magma produit', offDrops: 'Gouttes ramassées par tes créatures', offFound: 'Trouvé par tes créatures', offEggs: 'Œufs trouvés', streak: 'Jour {n} · jamais de remise à zéro' });
+(() => {
+  const en = { titans: ['Titan awakener', 'Awaken {n} Titan(s)'], flawless: ['Not a scratch', 'Beat {n} bosses without losing a heart'], depth: ['Guardian of the Depths', 'Reach depth {n}'], collmax: ['Ultimate collector', '{n} creatures in final form'], riftfast: ['Rift Master', 'Seal the Rift in less than 3 days'] };
+  const fr = { titans: ['Éveilleur de Titans', 'Réveille {n} Titan(s)'], flawless: ['Sans une égratignure', 'Bats {n} boss sans perdre un cœur'], depth: ['Gardien des Profondeurs', 'Atteins la profondeur {n}'], collmax: ['Collectionneur absolu', '{n} créatures en forme finale'], riftfast: ['Maître du Rift', 'Scelle le Rift en moins de 3 jours'] };
+  Object.assign(TXT.en.ach, en); Object.assign(TXT.fr.ach, fr);
+})();
+Object.assign(TXT.en, {
+  titansT: 'THE 4 TITANS', titanN: ['Obsidian Titan', 'Ash Titan', 'Forge Titan', 'Primordial Titan'],
+  titanFx: ['Production x2 forever · Titan drops appear', 'Production x2 · special rocks twice as often', 'Production x2 · Rushes 30 % more frequent', 'Production x2 · the Infernal Rift opens · Sleeping Titan joins you'],
+  titanNeed: 'Defeat {b} to awaken it', titansProd: 'Titans production', awakenTxt: 'Awakening a Titan restarts magma, tools and zones, but you keep creatures, artifacts, collection, talents and level, and gain a permanent bonus.',
+  awakenBtn: 'AWAKEN THE {t} · +{n} souls', awakenTitle: 'AWAKEN A TITAN?', titanAwake: 'A TITAN AWAKENS!',
+  keepT: 'You keep', keepL: 'creatures, artifacts, collection, talents, level, records', resetT: 'Restarts', resetL: 'magma, tools, zones (bosses to beat again)',
+  depthT: 'THE DEPTHS', depthTxt: 'Endless floors of ever stronger guardians. Every 10 floors: a legendary egg.',
+  weeklyT: 'WEEKLY CHALLENGE · BEST RUSH', weeklyTxt: 'Score = magma gained during one Rush, in seconds of production. Resets every Monday.', weeklyScore: 'Your best score this week', lbOpen: 'SEE THE LEADERBOARD',
+  recT: 'PERSONAL RECORDS', recRush: 'Best Rush', recCombo: 'Longest combo', recDepth: 'Deepest floor', recFlaw: 'Flawless bosses', recRift: 'Rift sealed in',
+});
+Object.assign(TXT.fr, {
+  titansT: 'LES 4 TITANS', titanN: ['Titan d\'Obsidienne', 'Titan des Cendres', 'Titan de la Forge', 'Titan Primordial'],
+  titanFx: ['Production x2 pour toujours · les gouttes de Titan apparaissent', 'Production x2 · roches spéciales deux fois plus fréquentes', 'Production x2 · Ruées 30 % plus fréquentes', 'Production x2 · le Rift Infernal s\'ouvre · le Titan endormi te rejoint'],
+  titanNeed: 'Bats {b} pour le réveiller', titansProd: 'production des Titans', awakenTxt: 'Réveiller un Titan relance magma, outils et zones, mais tu gardes créatures, artefacts, collection, talents et niveau, et tu gagnes un bonus permanent.',
+  awakenBtn: 'RÉVEILLER LE {t} · +{n} âmes', awakenTitle: 'RÉVEILLER UN TITAN ?', titanAwake: 'UN TITAN SE RÉVEILLE !',
+  keepT: 'Tu gardes', keepL: 'créatures, artefacts, collection, talents, niveau, records', resetT: 'Repart à zéro', resetL: 'magma, outils, zones (boss à rebattre)',
+  depthT: 'LES PROFONDEURS', depthTxt: 'Des étages sans fin de gardiens toujours plus forts. Tous les 10 étages : un œuf légendaire.',
+  weeklyT: 'DÉFI DE LA SEMAINE · MEILLEURE RUÉE', weeklyTxt: 'Score = magma gagné pendant une Ruée, en secondes de production. Remise à zéro chaque lundi.', weeklyScore: 'Ton meilleur score cette semaine', lbOpen: 'VOIR LE CLASSEMENT',
+  recT: 'RECORDS PERSONNELS', recRush: 'Meilleure Ruée', recCombo: 'Plus long combo', recDepth: 'Étage le plus profond', recFlaw: 'Boss sans une égratignure', recRift: 'Rift scellé en',
+});
