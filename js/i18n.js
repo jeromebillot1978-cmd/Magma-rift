@@ -306,3 +306,5 @@ Object.assign(TXT.fr, {
   depthBoss: 'Gardien des Profondeurs {n}', depthWin: 'PROFONDEUR {n} VAINCUE !', depthRec: 'Record :', depthNext: 'PROFONDEUR {n}',
   endT: 'LE RIFT EST SCELLÉ', endTxt: 'Le Cœur du Rift est vaincu. Les quatre Titans veillent de nouveau sur le volcan et le magma coule en paix. Mais tout au fond, quelque chose remue… Les Profondeurs sont ouvertes : jusqu\'où iras-tu ?', endBtn: 'VERS LES PROFONDEURS !',
 });
+Object.assign(TXT.en, { offT: 'WHILE YOU WERE AWAY', offMagma: 'Magma produced', offDrops: 'Drops collected by your creatures', offFound: 'Found by your creatures', offEggs: 'Eggs found', streak: 'Day {n} · never resets' });
+Object.assign(TXT.fr, { offT: 'PENDANT VOTRE ABSENCE', offMagma: 'Magma produit', offDrops: 'Gouttes ramassées par tes créatures', offFound: 'Trouvé par tes créatures', offEggs: 'Œufs trouvés', streak: 'Jour {n} · jamais de remise à zéro' });

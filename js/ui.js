@@ -253,8 +253,8 @@ const UI = (() => {
   function paneQuests() {
     G.Q.ensure();
     const ready = G.dailyReady(), y = (() => { const d = new Date(); d.setDate(d.getDate() - 1); return dayKey(d); })();
-    const todayIdx = ready ? (S.dailyLast === y ? S.streak % 30 : 0) : S.dayIdx;
-    let h = `<h3>${ic('cal')}${T('dailyT')}<span class="sub">${F(T('streak'), { n: ready && S.dailyLast !== y ? 0 : S.streak })}</span></h3><div class="cal">`;
+    const todayIdx = ready ? (S.streak || 0) % 30 : S.dayIdx;
+    let h = `<h3>${ic('cal')}${T('dailyT')}<span class="sub">${F(T('streak'), { n: S.streak || 0 })}</span></h3><div class="cal">`;
     D.DAILY.forEach((r, i) => {
       const done = i < todayIdx || (!ready && i === todayIdx), today = ready && i === todayIdx;
       const main = r.egg ? ic('egg', 'ic') : r.artifact ? ic('gem', 'ic') : r.crystals ? ic('crystals', 'ic') : ic('embers', 'ic');
@@ -458,7 +458,14 @@ const UI = (() => {
   }
   function offline(gain, secs, big) {
     if (big) modal({ title: T('off24'), rc: '#ff5ad2', html: `<p>${T('off24Txt')}</p><div class="rays"><svg style="width:100px;height:100px"><use href="#i-chest"/></svg></div>`, buttons: [{ t: T('claim'), cls: 'pink', fn: () => G.return24() }] });
-    if (gain > 0) modal({ title: T('offT'), html: `<p>${F(T('offTxt'), { t: fmtTime(secs) })}</p><div class="loot"><span>${ic('magma')}+${fmt(gain)}</span></div>`, buttons: [...(PG.rewardedOk() ? [{ t: T('offAd'), ad: true, keep: true, fn: () => G.offCollect(gain, true) }] : []), { t: T('offOk'), cls: 'gold', keep: true, fn: () => G.offCollect(gain, false) }] });
+    const f = arguments[3] || {};
+    if (gain > 0) modal({ title: T('offT'), html: `<p>${F(T('offTxt'), { t: fmtTime(secs) })}</p><div class="offList">
+      <div>${ic('magma')}<span>${T('offMagma')}</span><b>+${fmt(gain + (f.dropMagma || 0))}</b></div>
+      ${f.drops ? `<div>${ic('magma')}<span>${T('offDrops')}</span><b>${fmt(f.drops)}</b></div>` : ''}
+      ${f.embers ? `<div>${ic('embers')}<span>${T('offFound')}</span><b>+${fmt(f.embers)}</b></div>` : ''}
+      ${f.crystals ? `<div>${ic('crystals')}<span>${T('offFound')}</span><b>+${fmt(f.crystals)}</b></div>` : ''}
+      ${f.eggs ? `<div>${ic('egg')}<span>${T('offEggs')}</span><b>${f.eggs}</b></div>` : ''}</div>`,
+      buttons: [...(PG.rewardedOk() ? [{ t: T('offAd'), ad: true, keep: true, fn: () => G.offCollect(gain, true, f) }] : []), { t: T('offOk'), cls: 'gold', keep: true, fn: () => G.offCollect(gain, false, f) }] });
   }
   function achToast(list) { const [nm] = achName(list[0]); toast(`${ic('trophy')}<span>${F(T('achNew'), { n: nm })}${list.length > 1 ? ` <small style="color:var(--gold)">+${list.length - 1}</small>` : ''}</span>`, 'achT'); }
 

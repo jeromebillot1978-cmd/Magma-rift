@@ -171,6 +171,7 @@ D.DAILY = Array.from({ length: 30 }, (_, i) => {
   if (d === 3) return { egg: 1, crystals: 30, big: 1 };
   if (d === 7) return { egg: 2, crystals: 150, embers: 200, big: 2 };
   if (d === 14) return { egg: 3, crystals: 300, obsidian: 80, runes: 40, big: 2 };
+  if (d === 21) return { egg: 2, crystals: 400, embers: 600, big: 3 };
   if (d === 30) return { egg: 3, artifact: 1, souls: 10, crystals: 500, big: 3 };
   return d % 2 ? { crystals: 15 + d * 3 } : { embers: 30 + d * 6, msec: 300 };
 });

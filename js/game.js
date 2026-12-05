@@ -468,7 +468,7 @@ const G = (() => {
   const dailyReady = () => S.dailyLast !== dayKey();
   function claimDaily() {
     if (!dailyReady()) return;
-    S.streak = S.dailyLast === yesterday() ? S.streak + 1 : 1; S.dailyLast = dayKey();
+    S.streak = (S.streak || 0) + 1; S.dailyLast = dayKey();                      // jamais de remise à zéro : un jour manqué reprend au suivant
     S.cnt.bestStreak = Math.max(S.cnt.bestStreak || 0, S.streak);
     S.dayIdx = (S.streak - 1) % 30; const r = D.DAILY[S.dayIdx];
     const got = give(Object.assign({}, r, { egg: 0 })); for (let i = 0; i < (r.egg || 0); i++) K.hatch(r.big >= 3 ? 3 : r.big >= 2 ? 2 : 1);
@@ -477,8 +477,7 @@ const G = (() => {
   const chestReady = () => now() >= S.chestAt;
   function openChest() {
     if (!chestReady()) return;
-    const k = 1 + artV('chest'), r = { msec: 300, crystals: Math.round(rnd(10, 25)), embers: Math.round(rnd(20, 50)) };
-    if (Math.random() < 0.3) r.obsidian = Math.round(rnd(5, 12)); if (Math.random() < 0.2) r.runes = Math.round(rnd(3, 8));
+    const k = (1 + artV('chest')) * (1 + K.bonus('sout') * 0.5), r = { msec: 600, crystals: Math.round(rnd(20, 40)), embers: Math.round(rnd(40, 90)) };
     const got = give(r, k); S.chestAt = now() + D.CHEST_EVERY; S.cnt.chests++; Q.add('chest', 1);
     Snd.play('record', 0.8); Snd.play('coin', 0.7); buzz([30, 30, 60]);
     UI.chest(got, r, k); save();
@@ -487,13 +486,18 @@ const G = (() => {
   function offline() {
     const away = (now() - (S.last || now())) / 1000;
     if (away < 60) return;
-    const cap = (D.OFF_BASE_H + tal('off')) * 3600, eff = D.OFF_EFF + 0.05 * tal('off') + artV('offline');
-    const gain = mpsStable() * Math.min(away, cap) * eff;
+    const cap = (D.OFF_BASE_H + tal('off') + K.offHours()) * 3600, eff = (D.OFF_EFF + 0.05 * tal('off') + artV('offline')) * (1 + K.bonus('sout'));
+    const sec = Math.min(away, cap), gain = mpsStable() * sec * eff;
     const big = away >= 86400;
-    if (gain > 0 || big) UI.offline(gain, Math.min(away, cap), big);
+    // pendant l'absence : les créatures ramassent des gouttes, trouvent des braises, des cristaux et parfois un œuf
+    const pick = Math.min(1, autoCatch() + K.missedFrac());
+    const found = { drops: S.onb >= ONB_DONE ? Math.floor(sec / 4 * pick) : 0, embers: Math.floor(sec / 60 * (1 + K.bonus('embers'))), crystals: Math.floor(sec / 900 * (1 + K.bonus('sout'))), eggs: Math.floor(sec / 7200) };
+    found.dropMagma = found.drops * dropValue() * 0.5;
+    if (gain > 0 || big) UI.offline(gain, sec, big, found);
   }
-  function offCollect(gain, x2) {
-    const fin = m => { earn(gain * m); UI.rewardFx({ magma: gain * m }); UI.closeModal(); save(); };
+  function offCollect(gain, x2, f) {
+    const fin = m => { earn(gain * m + (f ? f.dropMagma : 0)); if (f) { S.embers += f.embers; S.crystals += f.crystals; S.cnt.dropsOk += f.drops; for (let i = 0; i < f.eggs; i++) setTimeout(() => K.hatch(0), 600 + i * 300); }
+      UI.rewardFx({ magma: gain * m }); UI.closeModal(); save(); };
     if (x2) ad('offline_x2', () => fin(2)); else fin(1);
   }
   function return24() { const got = give(Object.assign({}, D.RETURN_24H, { egg: 0 })); K.hatch(1); UI.rewardFx(got); }
