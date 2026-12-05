@@ -326,7 +326,7 @@ const UI = (() => {
     $('dot_soul').classList.toggle('hidden', !(G.soulsGain() >= 1 || D.TALENTS.some(t => G.tal(t.id) < t.max && S.souls >= D.talentCost(G.tal(t.id)))));
     // stabilité du volcan
     const dg = $('danger'), mal = G.dangerMalus();
-    dg.querySelector('b').textContent = T('stab'); dg.querySelector('span').textContent = Math.floor(S.danger) + ' %' + (mal ? ' · -' + Math.round(mal * 100) + ' %' : '');
+    dg.querySelector('b').textContent = T('stab'); dg.querySelector('span').textContent = Math.floor(S.danger) + ' %' + (mal ? ' · -' + Math.round(mal * 100) + ' %' : '') + ' · ' + F(T('dropsLeft'), { n: G.dropsLeft() });
     dg.querySelector('.dbar i').style.width = S.danger + '%'; dg.classList.toggle('hot', S.danger >= 75);
     // joueur : niveau, vie, expérience
     const mh = R.maxHp(), hpk = Math.max(0, S.pl.hp / mh), xn = R.xpNext();

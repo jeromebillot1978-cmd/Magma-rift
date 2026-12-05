@@ -331,9 +331,9 @@ button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
 #player.lvup .plv{animation:lvpop .7s}
 @keyframes lvpop{30%{transform:scale(1.35);box-shadow:0 0 40px #ffd23a}}
 /* ---------- Écran de mort ---------- */
-#death{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:radial-gradient(circle,rgba(60,0,0,.55),rgba(0,0,0,.85));animation:dfade .6s}
+#death{position:fixed;inset:0;z-index:45;padding:10px;display:grid;place-items:center;background:radial-gradient(circle,rgba(60,0,0,.55),rgba(0,0,0,.85));animation:dfade .6s}
 @keyframes dfade{from{opacity:0}}
-#death .dwin{width:min(380px,90%);padding:18px;text-align:center;border-color:#ff3355;animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+#death .dwin{width:min(380px,92vw);max-height:94vh;overflow:auto;padding:18px;text-align:center;border-color:#ff3355;animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
 #death .skull svg{width:80px;height:80px;filter:drop-shadow(0 0 20px #ff2a3a);animation:wob 2s infinite}
 #death h2{font:900 30px var(--fh);letter-spacing:4px;color:#ff3a3a;text-shadow:0 0 22px #ff0000;margin:4px 0}
 #death p{font-size:15px;color:#f0d0c8;margin:4px 0}
@@ -377,3 +377,31 @@ button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
 .card .eta{font:700 11px var(--fn);color:var(--dim);margin-top:3px;text-align:center}
 .card .need{height:4px;margin-top:4px}
 .card .need i{background:linear-gradient(90deg,#5a2a10,#ff7a1a)}
+
+/* ---------- Téléphone à l'horizontale (écran bas) ---------- */
+@media (orientation:landscape) and (max-height:540px){
+  #app{grid-template-columns:minmax(0,1fr) min(42vw,340px);grid-template-rows:auto minmax(0,1fr);padding:calc(3px + var(--st)) 6px calc(3px + var(--sb));gap:5px}
+  #side{grid-template-rows:auto minmax(0,1fr)}
+  #tabs{order:0;padding:3px;gap:2px}
+  .tab{font-size:7px;padding:4px 1px;gap:1px} .tab .ico{width:16px;height:16px}
+  #top{min-height:0;padding:3px 6px;gap:5px} .logo{display:none}
+  .tbtn{height:32px;width:36px;padding:0;justify-content:center} .tbtn .ico{width:18px;height:18px} #chestTxt{display:none}
+  .res{padding:3px 6px} .res.main b{font-size:15px} .res.main .ico{width:20px;height:20px} .res small{display:none}
+  #mpsBox{display:none}
+  #danger{top:3px} #danger .dl{font-size:8.5px}
+  #goal{top:18px;padding:5px 8px;max-width:46%} #goal .gt{font-size:9px} #goal .gx{font-size:12px;margin:1px 0 3px} #goal .gr{display:none}
+  #player{width:min(220px,46%);bottom:5px;left:6px;padding:3px 6px 3px 3px;gap:5px} .plv{width:30px;height:30px} .plv b{font-size:12px} .plv small{font-size:6px} .hpb{height:11px} .xpb{height:7px}
+  #vent{height:34px;min-width:58px;bottom:5px;right:6px;font-size:10px;border-radius:11px}
+  #instBox{top:20px;bottom:44px;width:28px} #instBar{width:10px}
+  #buffs{bottom:46px} .chip{padding:3px 7px;font-size:9px}
+  #combo{top:auto;bottom:46px;right:44px} #combo b{font-size:16px}
+  #panel{padding:6px} .pane h3{font-size:12px;margin:8px 2px 5px}
+  .card{padding:6px;gap:6px;grid-template-columns:40px minmax(0,1fr) auto;margin-top:5px} .card .art{width:40px;height:40px} .card .art .ico{width:24px;height:24px}
+  .card b.nm{font-size:11.5px} .card .ds{font-size:12px} .cost{min-width:78px} .cost .btn{padding:6px 8px;font-size:10.5px}
+  #evBanner{top:18px;padding:4px 10px;width:min(300px,56%)} #evBanner b{font-size:13px;letter-spacing:1px} #evBanner span{font-size:11px} #evBanner .adb{padding:4px 8px;font-size:10px;margin-top:4px}
+  #bossHud{top:18px;padding:5px 10px} #bossHud .bar{height:10px;margin:3px 0}
+  #toasts{top:calc(4px + var(--st))} .toast{font-size:12px;padding:5px 10px}
+  #modal{padding:6px} #modal .win{max-height:96vh;padding:12px} #modal h2{font-size:18px} #modal .hero{width:90px;height:90px} #modal .acts{margin-top:8px}
+  #death .dwin{padding:10px 14px} #death .skull svg{width:42px;height:42px} #death h2{font-size:22px;margin:0} #death p{font-size:13px;margin:2px 0} #death .acts{margin-top:8px;gap:6px}
+  #major b{font-size:26px} #bigBuy b{font-size:20px}
+}

@@ -392,6 +392,7 @@ const G = (() => {
   let dropT = 3, dropSeen = false;
   const difficulty = () => S.zonesOpen - 1 + Math.min(S.prestiges, 5) * 0.5 + Math.min(4, S.pl.lv / 10);
   const guardL = id => S.guard[id] || 0;
+  const dropsLeft = () => Math.ceil((100 - S.danger) / (D.DROP.dangerPerLoss * (1 + difficulty() * 0.08)));
   const autoCatch = () => Math.min(D.DROP.autoCap, guardL('coll') * D.GUARD[0].v + guardL('drone') * D.GUARD[2].v + (S.crea.sala ? S.crea.sala.l * D.SALA_CATCH : 0));
   const dropValue = () => Math.max(5, mpsStable() * D.DROP.value, clickBase() * prodMult() * D.DROP.value);
   const guardCost = g => Math.ceil(g.base * Math.pow(g.gr, guardL(g.id)) * Math.pow(D.ZONE_MULT, Math.max(0, S.zonesOpen - 1)));
@@ -511,7 +512,7 @@ const G = (() => {
   }
 
   return {
-    dangerMalus, toolOff, autoCatch, guardCost, buyGuard, guardL, majorEruption,
+    dropsLeft, dangerMalus, toolOff, autoCatch, guardCost, buyGuard, guardL, majorEruption,
     lvl, tal, creaB, artV, achN, trophies, rank, worldEv, msCount, prodMult, tempMult, toolMps, baseMps, mps, mpsStable, clickVal, critChance, critDmg, dropMult,
     get combo() { return combo; }, comboMult, get halted() { return halted; }, fusion, get ev() { return ev; }, objs, get boss() { return boss; },
     earn, give, tap, pointer, vent, catasAd, startEvent, evDouble, lootDouble,
