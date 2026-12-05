@@ -131,12 +131,14 @@ D.talentCost = l => Math.ceil(Math.pow(1.7, l));
 
 /* ---------- Évènements aléatoires ---------- */
 D.EVENTS = {
-  eruption: { w: 40, dur: 30, col: '#ff3d00' },   // x5 production
+  eruption: { w: 0, dur: 30, col: '#ff3d00' },    // remplacée par la Ruée magmatique
   ash: { w: 30, dur: 30, col: '#9a9aa8' },        // x3 critiques
   meteor: { w: 22, dur: 14, col: '#ffc23a' },     // gros butin à toucher
   dragon: { w: 8, dur: 11, col: '#ff5ad2' },      // rare, 5 touches
 };
-D.EV_MIN = 90; D.EV_MAX = 170;                    // secondes entre deux évènements
+D.EV_MIN = 150; D.EV_MAX = 260;
+// Ruée : proposée toutes les 2 à 3 min, 10 s pour accepter, 25 s · la Chaleur ne monte qu'en frappant
+D.RUSH = { min: 120, max: 180, offer: 10, dur: 25, dropEvery: 0.35, heatTap: 3.2, heatDecay: 14, maxMult: 5, boomSec: 60 };                    // secondes entre deux évènements
 D.WORLD_EVENTS = ['bloodmoon', 'lavatide', 'starfall'];   // 3 évènements mondiaux (rotation quotidienne)
 
 /* ---------- Rétention ---------- */
@@ -228,7 +230,7 @@ D.DROP = {
   every: z => Math.max(2.5, 4 - 0.15 * z),          // secondes entre deux gouttes (z = niveau de difficulté)
   burst: 0.12,                                       // chance d'une salve de 2 à 3 gouttes
   grav: z => 0.55 + 0.05 * z,                         // gravité (écran / s²)
-  ground: 0.84, value: 1.0, missedBySala: 0.5, masterCatches: 30, dangerPerLoss: 0.5, dangerDecay: 0.04,
+  ground: 0.84, value: 1.0, titanP: 0.02, missedBySala: 0.5, masterCatches: 30, dangerPerLoss: 0.5, dangerDecay: 0.04,
   malus: [[90, 0.5], [75, 0.25], [50, 0.15], [25, 0.05]],   // seuil de danger → perte de production
   catasFrom: 50, catasChance: 0.18, explosionLoss: 0.05, fireMult: 0.7, fireDur: 30, collapseDur: 45,
   majorLoss: 0.1, majorReset: 40, perfectTime: 300, masterDur: 120, masterMult: 1.5, autoCap: 0.85,

@@ -354,10 +354,11 @@ const FX = (() => {
         continue;
       }
       if (o.type === 'drop') {
-        g.globalAlpha = 1; const r = o.tutDrop ? 20 : o.gold ? 15 : 13;
-        const hs = glowSprite(o.gold ? '255,220,80' : '255,150,40', 48); g.drawImage(hs, q.x - r * 2.6, q.y - r * 2.6, r * 5.2, r * 5.2);
+        g.globalAlpha = 1; const r = o.tutDrop ? 20 : o.kind && o.kind !== 'normal' ? 15 : 13;
+        const KC = { gold: ['255,220,80', '#ffd23a', '#b07a00'], crystal: ['63,240,255', '#3ff0ff', '#0a5a7a'], titan: ['120,140,255', '#8aa0ff', '#2a2a9a'] }[o.kind] || ['255,150,40', '#ffb030', '#c02a00'];
+        const hs = glowSprite(KC[0], 48); g.drawImage(hs, q.x - r * 2.6, q.y - r * 2.6, r * 5.2, r * 5.2);
         g.save(); g.translate(q.x, q.y); g.rotate(Math.atan2(o.vy, o.vx) - Math.PI / 2);
-        const dg = g.createRadialGradient(-3, 4, 1, 0, 0, r * 1.3); dg.addColorStop(0, '#fffbe0'); dg.addColorStop(0.4, o.gold ? '#ffd23a' : '#ffb030'); dg.addColorStop(1, o.gold ? '#b07a00' : '#c02a00');
+        const dg = g.createRadialGradient(-3, 4, 1, 0, 0, r * 1.3); dg.addColorStop(0, '#fffbe0'); dg.addColorStop(0.4, KC[1]); dg.addColorStop(1, KC[2]);
         g.fillStyle = dg; g.beginPath(); g.moveTo(0, -r * 1.7); g.quadraticCurveTo(r, -r * 0.2, r, r * 0.3); g.arc(0, r * 0.3, r, 0, Math.PI); g.quadraticCurveTo(-r, -r * 0.2, 0, -r * 1.7); g.fill(); g.restore();
         if (Math.random() < 0.7) part(q.x + rnd(-4, 4), q.y - 6, rnd(-20, 20), rnd(-40, 0), 0.35, 2.5, '#ff8a2a', 0);
         if (o.tutDrop) { const k = (tt % 0.9) / 0.9; g.strokeStyle = `rgba(255,230,140,${1 - k})`; g.lineWidth = 3; g.beginPath(); g.arc(q.x, q.y, r * (1.6 + k), 0, 7); g.stroke(); }
@@ -508,8 +509,9 @@ const FX = (() => {
   /* ---------- Superpositions d'évènements ---------- */
   function overlays(dt) {
     const e = G.ev, et = e ? e.type : null;
-    evFxA = et === 'eruption' || et === 'ash' ? Math.min(1, evFxA + dt * 2) : Math.max(0, evFxA - dt);
-    if (et) evType = et;
+    const ro = G.rush && G.rush.phase === 'on';
+    evFxA = et === 'eruption' || et === 'ash' || ro ? Math.min(1, evFxA + dt * 2) : Math.max(0, evFxA - dt);
+    if (ro) evType = 'eruption'; else if (et) evType = et;
     if (evFxA > 0 && evType === 'eruption') {
       g.fillStyle = `rgba(255,40,0,${0.12 * evFxA + 0.05 * Math.sin(tt * 8) * evFxA})`; g.fillRect(0, 0, W, H);
       if (Math.random() < dt * 3 * evFxA) fireball(Math.random() < 0.3);

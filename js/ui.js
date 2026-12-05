@@ -392,6 +392,7 @@ const UI = (() => {
     $('goal').style.display = B ? 'none' : ''; $('mpsBox').style.display = B ? 'none' : '';
     // évènement
     if (G.ev && !$('evBanner').classList.contains('hidden')) { const e = G.ev; const i = $('evBanner').querySelector('.bar i'); if (i) i.style.width = Math.max(0, e.t / e.dur * 100) + '%'; }
+    rushHud();
     renderPane();
   }
 
@@ -505,6 +506,29 @@ const UI = (() => {
     const el = $('major'); el.querySelector('b').textContent = T('majorT'); el.querySelector('span').textContent = death ? T('deathCause.drops') : T('majorTxt');
     el.classList.remove('hidden'); setTimeout(() => el.classList.add('hidden'), death ? 1400 : 2600);
   }
+  /** Ruée : proposition (bouton) puis jauge de Chaleur */
+  function rush() {
+    const r = G.rush, el = $('rush');
+    if (!r) { el.classList.add('hidden'); el.innerHTML = ''; $('stage').classList.remove('rushOn'); return; }
+    el.classList.remove('hidden'); el.className = 'ov ' + r.phase; $('stage').classList.toggle('rushOn', r.phase === 'on');
+    if (r.phase === 'offer') el.innerHTML = `<button id="rushGo"><b>${T('rushT')}</b><span>${T('rushOffer')}</span><i class="rt"><i></i></i></button>`;
+    else el.innerHTML = `<div class="rh"><b>${T('rushT')}</b><span class="rm"></span><span class="rs"></span></div><div class="heat"><i></i><em></em></div><small>${T('rushHeat')}</small>` +
+      (PG.rewardedOk() && !r.ext ? `<button class="adb" id="rushAd">${ic('video')}${T('rushAd')}</button>` : '');
+    const g = $('rushGo'); if (g) g.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); G.rushStart(); });
+    const a = $('rushAd'); if (a) a.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); G.rushAd(); });
+    rushHud();
+  }
+  function rushHud() {
+    const r = G.rush, el = $('rush'); if (!r) return;
+    if (r.phase === 'offer') { const i = el.querySelector('.rt i'); if (i) i.style.width = Math.max(0, r.t / D.RUSH.offer * 100) + '%'; return; }
+    const m = el.querySelector('.rm'); if (!m) return;
+    m.textContent = 'x' + r.mult.toFixed(1); el.querySelector('.rs').textContent = Math.ceil(r.t) + 's';
+    el.querySelector('.heat i').style.width = Math.min(100, r.heat) + '%'; el.classList.toggle('hot', r.heat > 75);
+    if (r.ext) { const a = $('rushAd'); if (a) a.remove(); }
+  }
+  function rushEnd(o) {
+    toast(`${ic('magma')}<span><b>${o.boom ? T('rushBoom') : T('rushDone')}</b> +${fmt(o.total)} · ${F(T('rushDrops'), { n: o.catches })}${o.rec ? ' · <b style="color:var(--gold)">' + T('newRec') + '</b>' : ''}</span>`, 'gold');
+  }
   function onbDone(c) {
     modal({ title: T('onb.doneT'), rc: '#ffd23a', html: `<div class="rays"><img src="${FX.creaIcon(c.shape, c.col, 128)}" alt="" style="width:110px;height:110px"></div><p>${T('onb.doneTxt')}</p>`, buttons: [{ t: T('onb.doneBtn'), cls: 'gold' }] });
     document.body.classList.remove('onb'); build2();
@@ -525,7 +549,7 @@ const UI = (() => {
     const pl = $('player'); pl.classList.remove('lvup'); void pl.offsetWidth; pl.classList.add('lvup');
   }
   function dirty() { dirtyF = true; Object.keys(last).forEach(k => { last[k] = ''; }); achHtmlKey = ''; }
-  return { evolve, onbDone, bigBuy, dropCatas, majorEruption, master, death, closeDeath, levelUp, build, update, toast, rewardFx, rewardTxt, modal, closeModal, eventBanner, catastrophe, closeCatas, bossStart, bossEnd, loot, hatch, forged, chest, offline, achToast, dirty, setTab, get tab() { return tab; } };
+  return { rush, rushEnd, evolve, onbDone, bigBuy, dropCatas, majorEruption, master, death, closeDeath, levelUp, build, update, toast, rewardFx, rewardTxt, modal, closeModal, eventBanner, catastrophe, closeCatas, bossStart, bossEnd, loot, hatch, forged, chest, offline, achToast, dirty, setTab, get tab() { return tab; } };
 })();
 /* Raccourci utilisé par la couche Playgama */
 const toast = (m, k) => UI.toast(m, k);

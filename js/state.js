@@ -24,7 +24,7 @@ function fresh() {
     cnt: { rocks: 0, dropsOk: 0, dropsLost: 0, kills: 0, deaths: 0, clicks: 0, crits: 0, eggs: 0, clvl: 0, bosses: 0, vents: 0, events: 0, chests: 0, bubbles: 0, levels: 0, earnAll: 0, zevents: 0, play: 0, catas: 0, dragon: 0, bestCombo: 0, talents: 0, artifacts: 0 },
     pl: { lv: 1, xp: 0, hp: D.PLAYER.hp }, dex: {}, zk: {},
     danger: 0, guard: { coll: 0, pump: 0, drone: 0 }, fireUntil: 0, masterUntil: 0, off: {}, perfectT: 0,
-    ach: {}, last: now(), first: now(), vol: { s: 0.8, m: 0.45 }, muted: false, tut: 0, onb: 0, onbDrop: 0,
+    ach: {}, last: now(), first: now(), vol: { s: 0.8, m: 0.45 }, muted: false, rec: {}, titans: 0, tut: 0, onb: 0, onbDrop: 0,
   });
 }
 let S = fresh();

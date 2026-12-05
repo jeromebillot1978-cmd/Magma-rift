@@ -280,3 +280,5 @@ Object.assign(TXT.fr, {
   collTxt: 'Vue = 1 point, possédée = 2, forme finale (niv. 50) = 3. Les doublons se transforment en braises.',
   tabs: Object.assign({}, TXT.fr.tabs, { dex: 'COLLECTION' }), tabsS: Object.assign({}, TXT.fr.tabsS, { dex: 'COLL.' }),
 });
+Object.assign(TXT.en, { rushT: 'MAGMA RUSH!', rushOffer: 'TAP TO START · 25 s, everything x3', rushHeat: 'Hit faster: the heat raises the multiplier up to x5. At 100 % the volcano explodes in a bonus!', rushAd: 'AD · +15 s OF RUSH', rushExt: 'Rush extended by 15 s!', rushDone: 'Rush over!', rushBoom: 'BOOM! Rush exploded!', rushDrops: '{n} drops', newRec: 'NEW RECORD!' });
+Object.assign(TXT.fr, { rushT: 'RUÉE MAGMATIQUE !', rushOffer: 'TOUCHE POUR LANCER · 25 s, tout x3', rushHeat: 'Frappe vite : la chaleur fait monter le multiplicateur jusqu\'à x5. À 100 %, le volcan explose en bonus !', rushAd: 'PUB · +15 s DE RUÉE', rushExt: 'Ruée prolongée de 15 s !', rushDone: 'Ruée terminée !', rushBoom: 'BOUM ! La Ruée explose !', rushDrops: '{n} gouttes', newRec: 'NOUVEAU RECORD !' });
